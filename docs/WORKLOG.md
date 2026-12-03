@@ -79,3 +79,13 @@
 - **Scope:** Implemented React + TypeScript + Vite workbench with all 9 required views (Dashboard, Tender Upload, Company Profile with `localStorage`, Analysis Progress, Requirements, Corrigendum Change Ledger, Readiness Assessment, Evidence Audit, and Markdown/JSON/Print Report Export), plus synthetic demo preview.
 - **Validation:** `npm test` (`4 passed` via Vitest) and `npm run build` (`tsc -b && vite build` clean).
 - **Commit & Push:** Recorded on `main` (`feat(frontend): build tender readiness workbench`) and pushed to `origin/main`.
+
+## 2026-12-03 — E2E Workflow Coverage, Deployment Prep & Local Startup Verification
+
+- **Scope:** Added synthetic E2E workflow test (`backend/tests/test_e2e_workflow.py`), deployment configuration (`render.yaml`, `frontend/vercel.json`, `.env.example`, `backend/.env.example`, `frontend/.env.example`), and setup/deployment `README.md`.
+- **Validation:**
+  - `backend\.venv\Scripts\python.exe -m pytest -v`: `17 passed in 0.19s`
+  - `frontend`: `npm test` (`4 passed in 2.21s`), `npm run build` (`tsc -b && vite build` clean)
+  - Live local startup smoke test: `GET http://127.0.0.1:8000/api/health` -> `200`, `GET http://127.0.0.1:5173/` -> `200`.
+  - Gemini model `gemini-3.8-flash` verified in official docs (`https://ai.google.dev/gemini-api/docs/models`); live Gemini API call not run because `GEMINI_API_KEY` is not set in local environment.
+- **Commit & Push:** Recorded on `main` (`test: add tender analysis and workflow coverage`) and pushed to `origin/main`.

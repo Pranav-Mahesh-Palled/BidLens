@@ -109,3 +109,20 @@
   - Frontend: `4 passed in 1.82s` (`vitest run`), `vite build` succeeded (`452ms`)
 - **Files Modified:** `backend/app/services/evidence_verification.py`, `backend/app/services/profile_matching.py`, `backend/app/services/pdf_extraction.py`, `backend/app/api/routes.py`, `backend/app/core/config.py`, `backend/app/core/security.py`, `render.yaml`, `backend/tests/test_pdf_and_evidence.py`, `backend/tests/test_profile_matching.py`, `backend/tests/test_api.py`, `backend/tests/test_e2e_workflow.py`, `frontend/src/App.tsx`, `docs/research/india-goods-tender-domain.md`, `docs/WORKLOG.md`.
 - **Commit & Push:** Recorded on `main` (`fix: harden numeric evidence, turnover matching, and upload bounds`) and pushed to `origin/main`.
+
+## 2026-12-03 — Phase 4.2: Trusted Client IP Resolution & Ambiguous Monetary Verification
+
+- **Issues Discovered (Phase 4.1 Audit):**
+  1. `extract_client_ip` trusted the leftmost `X-Forwarded-For` entry, allowing per-IP rate-limit bypass on Render (which appends to `X-Forwarded-For`), and defaulted `trust_proxy_headers` to `True`.
+  2. `ambiguous_monetary` in `verify_numeric_agreement` was populated but never checked, allowing quotations with multiple distinct monetary amounts to auto-verify.
+  3. Five empty `__init__.py` files had LF/CRLF line-ending noise in the working tree.
+- **Corrective Changes:**
+  - `security.py`, `config.py`, `render.yaml`: Switched trusted proxy header resolution to `CF-Connecting-IP` (validated as a single IPv4/IPv6 via `ipaddress.ip_address`), rejected malformed/comma-separated headers, ignored untrusted `X-Forwarded-For`, defaulted `trust_proxy_headers=False` locally, and enabled `TRUST_PROXY_HEADERS=true` in `render.yaml` (documenting Render+Cloudflare single-instance assumptions).
+  - `evidence_verification.py`: Enforced fail-closed `False` (`numeric_verified=False`, `manual_review_required=True`) whenever >1 distinct monetary amount appears in a quotation, while preserving equivalent restatements of the same amount.
+  - Restored the 5 empty `__init__.py` files via `git checkout --`.
+- **Test Cases & Results:**
+  - Added `backend/tests/test_security.py` (6 tests: valid IPv4/IPv6 `CF-Connecting-IP`, malformed/comma-separated rejection, missing header/forged `X-Forwarded-For`, local `trust_proxy_headers=False`, rate-limit bypass prevention) and updated `test_api.py`.
+  - Added 5-case ambiguous monetary regression test in `backend/tests/test_pdf_and_evidence.py`.
+  - Backend: `35 passed in 0.21s` (`pytest -v`). Frontend: `4 passed in 2.09s` (`vitest run`), `vite build` succeeded (`428ms`).
+- **Remaining Limitations:** Local unit tests do not prove Cloudflare's live production header behaviour; in-memory rate limiting remains per-worker/instance without Redis; live Gemini testing still awaits `GEMINI_API_KEY`.
+- **Commits & Push:** `fix(security): validate trusted client IP resolution` and `fix(evidence): flag ambiguous monetary quotations` pushed to `origin/main`.

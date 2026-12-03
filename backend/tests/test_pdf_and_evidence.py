@@ -160,3 +160,61 @@ def test_numeric_verification_strict_currency_and_unit_binding():
     assert verify_numeric_agreement(50, None, "Minimum turnover ₹50 lakh", "INR") is False
     # Ambiguous financial figure without unit -> invalid
     assert verify_numeric_agreement(500000, "INR", "EMD amount 500000", None) is False
+
+
+def test_ambiguous_multiple_monetary_amounts_require_manual_review():
+    # CASE 1: Tiered/conditional amounts -> fail closed (False)
+    assert verify_numeric_agreement(
+        50,
+        "Lakh",
+        "Turnover ₹50 lakh for MSE or ₹1 crore for others",
+        "INR",
+    ) is False
+
+    # CASE 2: Multiple distinct security amounts in same quote -> fail closed (False)
+    assert verify_numeric_agreement(
+        5,
+        "Lakh",
+        "EMD ₹5 lakh and Performance Security ₹50 lakh",
+        "INR",
+    ) is False
+
+    # CASE 3: Equivalent restatement of the exact same amount -> passes (True)
+    assert verify_numeric_agreement(
+        5,
+        "Lakh",
+        "EMD ₹5 lakh (Rupees 5 lakh only)",
+        "INR",
+    ) is True
+
+    # CASE 4: Same numeric amount but different units -> fail closed (False)
+    assert verify_numeric_agreement(5, "Crore", "EMD ₹5 lakh", "INR") is False
+
+    # CASE 5: Multiple distinct figures via verify_requirement sets numeric_verified=False & manual_review_required=True
+    tender_pdf = extract_pdf_pages(
+        make_searchable_pdf(["Turnover Rs. 50 lakh for MSE or Rs. 1 crore for others."]),
+        "orig.pdf",
+        1024 * 1024,
+        10,
+        10000,
+    )
+    req = LLMExtractedRequirement(
+        requirement_id="REQ-AMB",
+        category=RequirementCategory.FINANCIAL,
+        description="Minimum average annual turnover",
+        threshold_or_condition="Rs. 50 lakh",
+        numeric_value=50.0,
+        currency="INR",
+        unit="Lakh",
+        mandatory_status=MandatoryStatus.MANDATORY,
+        comparison_field=ComparisonField.MIN_ANNUAL_TURNOVER,
+        operator=ComparisonOperator.GTE,
+        source_document=DocumentKind.ORIGINAL_TENDER,
+        page_number=1,
+        supporting_quote="Turnover Rs. 50 lakh for MSE or Rs. 1 crore for others.",
+        confidence=0.9,
+    )
+    verified = verify_requirement(req, tender_pdf, None)
+    assert verified.evidence.quote_verified is True
+    assert verified.evidence.numeric_verified is False
+    assert verified.manual_review_required is True

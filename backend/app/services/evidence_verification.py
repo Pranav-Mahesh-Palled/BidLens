@@ -183,23 +183,33 @@ def verify_numeric_agreement(
     expected_inr, has_explicit_monetary_unit = _to_decimal_inr(expected_dec, unit, currency)
     if expected_inr is not None or canon_cur is not None or u in _MONETARY_SCALES:
         if canon_cur and canon_cur != "INR":
-            # Non-INR currency: require matching currency and exact raw value
+            # Non-INR currency: require matching currency, exact raw value, and no multiple distinct monetary amounts
+            distinct_foreign: set[tuple[str, Decimal]] = set()
+            matched_foreign = 0
             for m in mentions:
+                if m.currency or m.normalized_inr is not None:
+                    cur_key = m.currency or "INR"
+                    amt_key = m.normalized_inr if (cur_key == "INR" and m.normalized_inr is not None) else m.raw_value
+                    distinct_foreign.add((cur_key, amt_key))
                 if m.currency == canon_cur and abs(m.raw_value - expected_dec) <= Decimal("0.01"):
-                    return True
-            return False
+                    matched_foreign += 1
+            if len(distinct_foreign) > 1:
+                return False
+            return matched_foreign > 0
 
         if expected_inr is None:
             return False
 
-        # If unit was omitted on a monetary claim, require explicit INR/scale on the quote AND exact match
+        # Collect all distinct monetary amounts in the quote; fail closed if > 1 distinct amount appears
         matched_mentions = 0
-        ambiguous_monetary = set()
+        distinct_inr_amounts: set[Decimal] = set()
+        has_foreign_currency = False
         for m in mentions:
             if m.currency and m.currency != "INR":
+                has_foreign_currency = True
                 continue
             if m.normalized_inr is not None:
-                ambiguous_monetary.add(m.normalized_inr)
+                distinct_inr_amounts.add(m.normalized_inr.normalize())
                 tol = max(Decimal("0.01"), expected_inr * Decimal("0.001"))
                 if abs(m.normalized_inr - expected_inr) <= tol:
                     # If extracted unit was omitted (e.g. unit=None), do NOT silently pass scaled lakh/crore ambiguity
@@ -207,8 +217,9 @@ def verify_numeric_agreement(
                         continue
                     matched_mentions += 1
 
-        # If quote contains multiple distinct monetary figures and we matched, ensure it's unambiguous;
-        # if zero matched (e.g., 5 lakh vs 5 crore, or missing unit), fail -> manual review.
+        if has_foreign_currency or len(distinct_inr_amounts) > 1:
+            return False
+
         return matched_mentions > 0
 
     # Case 2: Non-monetary unit (years, months, days, %)

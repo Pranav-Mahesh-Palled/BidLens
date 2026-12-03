@@ -79,10 +79,12 @@ npm run build
 
 ## Deployment
 
-### Backend on Render (Blueprint)
-1. In Render, create a **New Blueprint Instance** connected to this GitHub repository, keeping the Blueprint **root directory at the repository root** so Render discovers `render.yaml` (`rootDir: backend` and `healthCheckPath: /api/health` are already configured inside `render.yaml`).
+### Backend on Render (Blueprint — Free Instance)
+1. In Render, create a **New Blueprint Instance** connected to this GitHub repository, keeping the Blueprint **root directory at the repository root** so Render discovers `render.yaml` (`plan: free`, `rootDir: backend`, and `healthCheckPath: /api/health` are already configured inside `render.yaml`).
 2. When prompted for `sync: false` environment variables, set `GEMINI_API_KEY` (secret) and `FRONTEND_ORIGIN` (your deployed Vercel URL, e.g., `https://bidlens.vercel.app`, with no trailing slash).
 3. Verify `GEMINI_MODEL=gemini-3.5-flash-lite`, `APP_ENV=production`, and `TRUST_PROXY_HEADERS=true` are active, and confirm `GET https://<your-render-service>.onrender.com/api/health` returns HTTP `200`.
+
+> **Free Instance Behaviour:** The backend uses Render's **Free** compute plan, which is intended for testing and hobby projects rather than production workloads. Free instances spin down after 15 minutes of inactivity, so the first request after spin-down may take approximately one minute while the container wakes up.
 
 ### Frontend on Vercel
 1. Import this GitHub repository into Vercel with:

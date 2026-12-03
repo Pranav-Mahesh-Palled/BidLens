@@ -174,3 +174,9 @@
 - **Updated:** Clarified `README.md` deployment instructions so Render Blueprints keep the repository root (where `render.yaml` lives) and Vercel specifies `frontend`, `Vite`, `npm run build`, `dist`, and `VITE_API_BASE_URL` without `/api`.
 - **Validation:** Backend `42 passed in 1.23s`; Frontend `4 passed in 1.55s`; `vite build` succeeded (`411ms`).
 - **Commit & Push:** `chore(deploy): align production configuration` pushed to `origin/main`.
+
+## 2026-12-03 — Render Free Compute Plan Configuration
+
+- **Updated `render.yaml`:** Added `plan: free` under `bidlens-api` while preserving `rootDir: backend`, build/start commands, `/api/health`, and all environment variables (no paid-only features). Validated YAML structure with `yaml.safe_load`.
+- **Updated `README.md`:** Documented Render Free instance spin-down behaviour (15 min inactivity, ~1 min cold-start wake-up, intended for testing/hobby projects).
+- **Validation:** Backend `pytest -v` (`42 passed`), inspected complete `git diff`, committed `chore(render): explicitly select free backend instance`, and pushed to `origin/main`.

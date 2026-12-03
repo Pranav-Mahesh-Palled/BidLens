@@ -1,0 +1,135 @@
+import pytest
+
+from app.core.errors import BadRequestError, PayloadTooLargeError, UnprocessableDocumentError
+from app.schemas.tender import (
+    ChangeClassification,
+    ComparisonField,
+    ComparisonOperator,
+    DocumentKind,
+    LLMExtractedChange,
+    LLMExtractedRequirement,
+    MandatoryStatus,
+    RequirementCategory,
+)
+from app.services.evidence_verification import (
+    verify_amendment_change,
+    verify_numeric_agreement,
+    verify_requirement,
+)
+from app.services.pdf_extraction import extract_pdf_pages
+from tests.conftest import make_searchable_pdf
+
+
+def test_extract_searchable_pdf_pages():
+    pdf_bytes = make_searchable_pdf([
+        "SYNTHETIC TENDER DOC: Minimum average annual turnover INR 50 Lakh.",
+        "Page 2: Minimum 3 years experience in supplying laboratory servers.",
+    ])
+    extracted = extract_pdf_pages(
+        raw_bytes=pdf_bytes,
+        filename="synthetic_tender.pdf",
+        max_upload_bytes=5 * 1024 * 1024,
+        max_pages=20,
+        max_extracted_chars=50_000,
+    )
+    assert extracted.page_count == 2
+    assert "INR 50 Lakh" in extracted.pages[1]
+    assert "3 years experience" in extracted.pages[2]
+
+
+def test_reject_non_pdf_and_bad_magic():
+    with pytest.raises(BadRequestError):
+        extract_pdf_pages(b"hello", "notes.txt", 1024 * 1024, 10, 10000)
+
+    with pytest.raises(BadRequestError):
+        extract_pdf_pages(b"not-a-pdf-header", "fake.pdf", 1024 * 1024, 10, 10000)
+
+
+def test_reject_oversized_pdf():
+    pdf_bytes = make_searchable_pdf(["Valid text on page 1 for size check."])
+    with pytest.raises(PayloadTooLargeError):
+        extract_pdf_pages(pdf_bytes, "big.pdf", max_upload_bytes=10, max_pages=10, max_extracted_chars=10000)
+
+
+def test_reject_image_only_scanned_pdf():
+    # Valid PDF structure but zero text operators -> triggers scanned/image-only error
+    blank_pdf = make_searchable_pdf(["   "])
+    with pytest.raises(UnprocessableDocumentError) as exc:
+        extract_pdf_pages(blank_pdf, "scanned.pdf", 1024 * 1024, 10, 10000)
+    assert "OCR is out of scope" in exc.value.message
+
+
+def test_evidence_verification_passes_and_catches_hallucinations():
+    tender_pdf = extract_pdf_pages(
+        make_searchable_pdf(["Bidder must have average annual turnover of Rs. 50 Lakh in last 3 FYs."]),
+        "orig.pdf",
+        1024 * 1024,
+        10,
+        10000,
+    )
+
+    valid_req = LLMExtractedRequirement(
+        requirement_id="REQ-1",
+        category=RequirementCategory.FINANCIAL,
+        description="Minimum average annual turnover",
+        threshold_or_condition="Rs. 50 Lakh",
+        numeric_value=50.0,
+        currency="INR",
+        unit="Lakh",
+        mandatory_status=MandatoryStatus.MANDATORY,
+        comparison_field=ComparisonField.MIN_ANNUAL_TURNOVER,
+        operator=ComparisonOperator.GTE,
+        source_document=DocumentKind.ORIGINAL_TENDER,
+        page_number=1,
+        supporting_quote="average annual turnover of Rs. 50 Lakh in last 3 FYs.",
+        confidence=0.95,
+    )
+    verified = verify_requirement(valid_req, tender_pdf, None)
+    assert verified.evidence.quote_verified is True
+    assert verified.evidence.numeric_verified is True
+    assert verified.manual_review_required is False
+
+    # Wrong page / hallucinated quote -> forced manual review
+    bad_req = valid_req.model_copy(update={"page_number": 9, "supporting_quote": "Fabricated clause"})
+    flagged = verify_requirement(bad_req, tender_pdf, None)
+    assert flagged.evidence.quote_verified is False
+    assert flagged.manual_review_required is True
+
+
+def test_numeric_agreement_checks_lakh_and_crore():
+    assert verify_numeric_agreement(50, "Lakh", "Minimum turnover Rs. 50 Lakh") is True
+    assert verify_numeric_agreement(5_000_000, "INR", "Minimum turnover Rs. 50 Lakh") is True
+    assert verify_numeric_agreement(99, "Lakh", "Minimum turnover Rs. 50 Lakh") is False
+
+
+def test_amendment_verification_flags_ambiguous():
+    tender_pdf = extract_pdf_pages(
+        make_searchable_pdf(["Clause 7: Memory shall be 128GB ECC DDR5 with 24 DIMMs leftover."]),
+        "orig.pdf",
+        1024 * 1024,
+        10,
+        10000,
+    )
+    amend_pdf = extract_pdf_pages(
+        make_searchable_pdf(["Previous Clause: 24 DIMMs leftover. Amendment Clause: 2 x 64GB modules."]),
+        "corr.pdf",
+        1024 * 1024,
+        10,
+        10000,
+    )
+    ambiguous = LLMExtractedChange(
+        change_id="CHG-1",
+        change_type=ChangeClassification.AMBIGUOUS,
+        summary="Unclear DIMM slot requirement",
+        original_quote="24 DIMMs leftover",
+        original_page_number=1,
+        amended_quote="2 x 64GB modules",
+        amendment_page_number=1,
+        explanation="Does not state whether expansion slots remain mandatory.",
+        potential_impact="Confirm motherboard slot requirement with buyer.",
+        confidence=0.6,
+        manual_review_required=False,
+    )
+    verified = verify_amendment_change(ambiguous, tender_pdf, amend_pdf)
+    assert verified.amendment_evidence.quote_verified is True
+    assert verified.manual_review_required is True

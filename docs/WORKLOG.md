@@ -67,3 +67,9 @@
 - **Scope:** Applied primary-source GFR 2017 (`updated up to 31.01.2026`) and 2024 Goods Manual corrections to `docs/research/india-goods-tender-domain.md`; locked `docs/spec.md` and `docs/architecture.md` for MVP implementation; verified `gemini-3.8-flash` on `https://ai.google.dev/gemini-api/docs/models`.
 - **Files Changed:** `docs/research/india-goods-tender-domain.md`, `docs/spec.md`, `docs/architecture.md`, `docs/WORKLOG.md`.
 - **Commit & Push:** Recorded on `main` (`docs: finalize BidLens MVP specification`) and pushed to `origin/main`.
+
+## 2026-12-03 — Backend Implementation & Verification (`backend/`)
+
+- **Scope:** Implemented stateless FastAPI backend (`GET /api/health`, `POST /api/analyze`), PDF validation/extraction (`pypdf` with temp-file `finally` cleanup), Google GenAI SDK structured output (`gemini-3.8-flash` default), 4-part evidence verification, deterministic `CompanyProfile` readiness matching, 9-category corrigendum change ledger, rate limiting, and 16 unit/integration tests.
+- **Validation:** `16 passed in 0.61s` via `backend\.venv\Scripts\python.exe -m pytest -v`.
+- **Commit & Push:** Recorded on `main` (`feat(backend): implement evidence-grounded tender analysis`) and pushed to `origin/main`.

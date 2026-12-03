@@ -100,6 +100,10 @@ class GeminiExtractionProvider:
             status = getattr(exc, "code", None)
             if status == 429:
                 raise RateLimitError("AI provider rate limit or quota exceeded. Please retry shortly.") from exc
+            if status == 503:
+                raise UpstreamAIError(
+                    "AI model is temporarily overloaded (503 UNAVAILABLE). Please retry shortly or switch GEMINI_MODEL."
+                ) from exc
             raise UpstreamAIError("AI provider returned an error while analyzing the document.") from exc
         except Exception as exc:
             raise UpstreamAIError("Failed to communicate with the AI extraction service.") from exc

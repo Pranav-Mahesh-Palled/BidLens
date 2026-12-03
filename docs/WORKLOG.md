@@ -126,3 +126,17 @@
   - Backend: `35 passed in 0.21s` (`pytest -v`). Frontend: `4 passed in 2.09s` (`vitest run`), `vite build` succeeded (`428ms`).
 - **Remaining Limitations:** Local unit tests do not prove Cloudflare's live production header behaviour; in-memory rate limiting remains per-worker/instance without Redis; live Gemini testing still awaits `GEMINI_API_KEY`.
 - **Commits & Push:** `fix(security): validate trusted client IP resolution` and `fix(evidence): flag ambiguous monetary quotations` pushed to `origin/main`.
+
+## 2026-12-03 — Live Gemini API & Real Tender Validation
+
+- **SDK & Models Tested:** `google-genai==3.7.0`.
+  - `gemini-3.8-flash` & `gemini-3.7-flash`: Returned live `503 UNAVAILABLE` (high demand) on smoke test.
+  - `gemini-3.6-flash`: Smoke test succeeded (`49.059s`, `392` tokens), but returned `503 UNAVAILABLE` on the full 28 KB tender prompt.
+  - `gemini-2.5-flash`: Returned `404 NOT_FOUND` for new users (with official message recommending `gemini-3.5-flash-lite`).
+  - `gemini-3.5-flash-lite`: Completed live structured-output extraction on IIT Hyderabad `GEM/2026/B/8125646` (7 pp.) + `GEM/2026/B/8125646-C1` (2 pp.) in `4.102s`.
+- **Validation Findings:**
+  - `tender_metadata` and `CHG-01` (`TECHNICAL_CHANGED`) were extracted accurately, and `LLMExtractionResult` Pydantic validation passed.
+  - Evidence verifier caught 3 bilingual/spacing quote mismatches (`REQ-01..03`), `Percentage(%) 5.00` prefix-unit syntax (`REQ-02`), missing currency token in GeM `EMD Amount 70000` cell (`REQ-01`), and `CHG-01` attributing a Corrigendum `Previous Clause` to original page 1—safely routing all items to `MANUAL_REVIEW_REQUIRED`.
+- **Files Changed:** `backend/app/services/gemini_client.py` (explicit 503 message), `backend/tests/test_gemini_client.py` (5 error/timeout/malformed tests), `docs/research/live-gemini-validation.md`, `docs/WORKLOG.md`.
+- **Test Results:** Backend `40 passed in 1.31s`; Frontend `4 passed in 1.84s`; `vite build` succeeded (`460ms`).
+- **Commit & Push:** `test(ai): validate live Gemini tender analysis` pushed to `origin/main`.

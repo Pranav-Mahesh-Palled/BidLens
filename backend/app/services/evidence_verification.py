@@ -9,10 +9,11 @@ from app.schemas.tender import (
     DocumentKind,
     LLMExtractedChange,
     LLMExtractedRequirement,
+    NumericVerificationStatus,
     SourceEvidence,
     TenderRequirement,
 )
-from app.services.pdf_extraction import ExtractedPDF
+from app.services.pdf_extraction import ExtractedPDF, conservative_normalize_text
 
 
 _LAKH = Decimal("100000")
@@ -53,6 +54,7 @@ _NON_MONETARY_UNIT_FAMILIES = {
     "day": "days",
     "days": "days",
     "%": "percent",
+    "(%)": "percent",
     "percent": "percent",
     "pct": "percent",
 }
@@ -68,17 +70,8 @@ class BoundNumericMention:
 
 
 def normalize_text(text: str) -> str:
-    """Normalize whitespace and common typographic punctuation for conservative quote matching."""
-    normalized = (
-        text.replace("\u2018", "'")
-        .replace("\u2019", "'")
-        .replace("\u201c", '"')
-        .replace("\u201d", '"')
-        .replace("\u2013", "-")
-        .replace("\u2014", "-")
-        .replace("\u00a0", " ")
-    )
-    return re.sub(r"\s+", " ", normalized).strip().lower()
+    """Normalize whitespace, Unicode NFC, soft hyphens, and punctuation for conservative quote matching."""
+    return conservative_normalize_text(text).lower()
 
 
 def _canon_currency(raw: Optional[str]) -> Optional[str]:
@@ -92,8 +85,9 @@ def _extract_bound_mentions(quote: str) -> list[BoundNumericMention]:
     """Extract numeric mentions bound strictly to their immediate currency and unit tokens."""
     pattern = re.compile(
         r"(?:(?P<pre_cur>₹|rs\.?|inr|usd|\$|eur|€|gbp|£)\s*)?"
+        r"(?:(?P<pre_unit>\(%\)|%)\s*)?"
         r"(?P<num>\d[\d,]*(?:\.\d+)?)"
-        r"(?:\s*(?P<unit>lakhs?|lacs?|crores?|cr|years?|yrs?|months?|days?|%|percent))?"
+        r"(?:\s*(?P<unit>lakhs?|lacs?|crores?|cr|years?|yrs?|months?|days?|\(%\)|%|percent))?"
         r"(?:\s*(?P<post_cur>inr|rs\.?|rupees?|usd|eur|gbp))?",
         re.I,
     )
@@ -106,7 +100,7 @@ def _extract_bound_mentions(quote: str) -> list[BoundNumericMention]:
             continue
 
         cur = _canon_currency(m.group("pre_cur") or m.group("post_cur"))
-        unit_tok = (m.group("unit") or "").strip().lower()
+        unit_tok = (m.group("unit") or m.group("pre_unit") or "").strip().lower()
 
         scale_unit: Optional[str] = None
         non_mon_unit: Optional[str] = None
@@ -149,32 +143,31 @@ def _to_decimal_inr(value: Decimal, unit: Optional[str], currency: Optional[str]
         return value, True
 
     if canon_cur == "INR" and not u:
-        # Currency INR declared without scale unit: treat as raw INR only if value is plausible (>0)
         return value, False
 
     return None, False
 
 
-def verify_numeric_agreement(
+def verify_numeric_status(
     numeric_value: Optional[float],
     unit: Optional[str],
     quote: str,
     currency: Optional[str] = None,
-) -> bool:
-    """Strictly verify that extracted numeric value, unit, and currency agree with a bound mention in the quote."""
+) -> NumericVerificationStatus:
+    """Strictly verify extracted numeric value, unit, and currency against the supporting quotation."""
     if numeric_value is None:
-        return True
+        return NumericVerificationStatus.NOT_APPLICABLE
     if not quote or not quote.strip():
-        return False
+        return NumericVerificationStatus.FAILED
 
     try:
         expected_dec = Decimal(str(numeric_value))
     except InvalidOperation:
-        return False
+        return NumericVerificationStatus.FAILED
 
     mentions = _extract_bound_mentions(quote)
     if not mentions:
-        return False
+        return NumericVerificationStatus.FAILED
 
     canon_cur = _canon_currency(currency)
     u = (unit or "").strip().lower()
@@ -183,7 +176,6 @@ def verify_numeric_agreement(
     expected_inr, has_explicit_monetary_unit = _to_decimal_inr(expected_dec, unit, currency)
     if expected_inr is not None or canon_cur is not None or u in _MONETARY_SCALES:
         if canon_cur and canon_cur != "INR":
-            # Non-INR currency: require matching currency, exact raw value, and no multiple distinct monetary amounts
             distinct_foreign: set[tuple[str, Decimal]] = set()
             matched_foreign = 0
             for m in mentions:
@@ -194,13 +186,12 @@ def verify_numeric_agreement(
                 if m.currency == canon_cur and abs(m.raw_value - expected_dec) <= Decimal("0.01"):
                     matched_foreign += 1
             if len(distinct_foreign) > 1:
-                return False
-            return matched_foreign > 0
+                return NumericVerificationStatus.MANUAL_REVIEW_REQUIRED
+            return NumericVerificationStatus.VERIFIED if matched_foreign > 0 else NumericVerificationStatus.FAILED
 
         if expected_inr is None:
-            return False
+            return NumericVerificationStatus.FAILED
 
-        # Collect all distinct monetary amounts in the quote; fail closed if > 1 distinct amount appears
         matched_mentions = 0
         distinct_inr_amounts: set[Decimal] = set()
         has_foreign_currency = False
@@ -212,26 +203,42 @@ def verify_numeric_agreement(
                 distinct_inr_amounts.add(m.normalized_inr.normalize())
                 tol = max(Decimal("0.01"), expected_inr * Decimal("0.001"))
                 if abs(m.normalized_inr - expected_inr) <= tol:
-                    # If extracted unit was omitted (e.g. unit=None), do NOT silently pass scaled lakh/crore ambiguity
                     if not has_explicit_monetary_unit and m.scale_unit is not None:
                         continue
                     matched_mentions += 1
 
-        if has_foreign_currency or len(distinct_inr_amounts) > 1:
-            return False
-
-        return matched_mentions > 0
+        if has_foreign_currency:
+            return NumericVerificationStatus.FAILED
+        if len(distinct_inr_amounts) > 1:
+            return NumericVerificationStatus.MANUAL_REVIEW_REQUIRED
+        if matched_mentions > 0:
+            return NumericVerificationStatus.VERIFIED
+        # If quote has bare number without currency/unit when monetary INR was claimed -> manual review
+        if not distinct_inr_amounts and any(abs(m.raw_value - expected_dec) <= Decimal("0.01") for m in mentions):
+            return NumericVerificationStatus.MANUAL_REVIEW_REQUIRED
+        return NumericVerificationStatus.FAILED
 
     # Case 2: Non-monetary unit (years, months, days, %)
     if u in _NON_MONETARY_UNIT_FAMILIES:
         expected_family = _NON_MONETARY_UNIT_FAMILIES[u]
         for m in mentions:
             if m.non_monetary_unit == expected_family and abs(m.raw_value - expected_dec) <= Decimal("0.01"):
-                return True
-        return False
+                return NumericVerificationStatus.VERIFIED
+        return NumericVerificationStatus.FAILED
 
     # Case 3: Unit omitted completely -> unsafe to auto-verify numeric claims without unit context
-    return False
+    return NumericVerificationStatus.MANUAL_REVIEW_REQUIRED
+
+
+def verify_numeric_agreement(
+    numeric_value: Optional[float],
+    unit: Optional[str],
+    quote: str,
+    currency: Optional[str] = None,
+) -> bool:
+    """Boolean helper preserved for callers: True when numeric check is VERIFIED or NOT_APPLICABLE."""
+    status = verify_numeric_status(numeric_value, unit, quote, currency)
+    return status in (NumericVerificationStatus.VERIFIED, NumericVerificationStatus.NOT_APPLICABLE)
 
 
 def verify_quote_on_page(
@@ -239,7 +246,7 @@ def verify_quote_on_page(
     page_number: Optional[int],
     quote: Optional[str],
 ) -> tuple[bool, Optional[str]]:
-    """Verify cited page exists and normalized quote appears on that page."""
+    """Verify cited page exists and conservatively normalized quote appears on that page."""
     if pdf is None:
         return False, "Referenced document was not provided."
     if page_number is None or page_number < 1 or page_number not in pdf.pages:
@@ -247,7 +254,8 @@ def verify_quote_on_page(
     if not quote or len(normalize_text(quote)) < 4:
         return False, "Supporting quotation is missing or too short to verify."
 
-    page_norm = normalize_text(pdf.pages[page_number])
+    raw_norm = pdf.normalized_pages.get(page_number) or conservative_normalize_text(pdf.pages[page_number])
+    page_norm = raw_norm.lower()
     quote_norm = normalize_text(quote)
     if quote_norm in page_norm:
         return True, None
@@ -264,7 +272,8 @@ def verify_requirement(
     doc_name = target_pdf.filename if target_pdf else f"{raw.source_document.value}.pdf"
 
     quote_ok, quote_err = verify_quote_on_page(target_pdf, raw.page_number, raw.supporting_quote)
-    numeric_ok = verify_numeric_agreement(raw.numeric_value, raw.unit, raw.supporting_quote, raw.currency)
+    num_status = verify_numeric_status(raw.numeric_value, raw.unit, raw.supporting_quote, raw.currency)
+    numeric_ok = num_status in (NumericVerificationStatus.VERIFIED, NumericVerificationStatus.NOT_APPLICABLE)
 
     reasons: list[str] = []
     if raw.review_reason:
@@ -273,7 +282,7 @@ def verify_requirement(
         reasons.append(quote_err)
     if not numeric_ok:
         reasons.append(
-            f"Extracted numeric value ({raw.numeric_value} {raw.currency or ''} {raw.unit or ''}) could not be confirmed with matching unit/currency in the supporting quotation."
+            f"Numeric check status '{num_status.value}' for ({raw.numeric_value} {raw.currency or ''} {raw.unit or ''})."
         )
 
     manual_review = raw.manual_review_required or (not quote_ok) or (not numeric_ok)
@@ -284,6 +293,7 @@ def verify_requirement(
         quote=raw.supporting_quote,
         quote_verified=quote_ok,
         numeric_verified=numeric_ok,
+        numeric_status=num_status,
     )
     return TenderRequirement(
         requirement_id=raw.requirement_id,
@@ -309,7 +319,7 @@ def verify_amendment_change(
     tender_pdf: ExtractedPDF,
     amendment_pdf: ExtractedPDF,
 ) -> AmendmentChange:
-    """Validate amendment evidence (and optional original evidence) against extracted PDF pages."""
+    """Validate amendment evidence and previous-clause source attribution without misattributing reproduced clauses."""
     amend_ok, _ = verify_quote_on_page(amendment_pdf, raw.amendment_page_number, raw.amended_quote)
     amend_evidence = SourceEvidence(
         document_kind=DocumentKind.AMENDMENT,
@@ -318,20 +328,40 @@ def verify_amendment_change(
         quote=raw.amended_quote,
         quote_verified=amend_ok,
         numeric_verified=True,
+        numeric_status=NumericVerificationStatus.NOT_APPLICABLE,
     )
 
     orig_evidence: Optional[SourceEvidence] = None
     orig_ok = True
-    if raw.original_quote and raw.original_page_number:
-        orig_ok, _ = verify_quote_on_page(tender_pdf, raw.original_page_number, raw.original_quote)
-        orig_evidence = SourceEvidence(
-            document_kind=DocumentKind.ORIGINAL_TENDER,
-            filename=tender_pdf.filename,
-            page_number=raw.original_page_number,
-            quote=raw.original_quote,
-            quote_verified=orig_ok,
-            numeric_verified=True,
-        )
+    if raw.original_quote:
+        reproduced = raw.original_clause_source == DocumentKind.AMENDMENT
+        if reproduced:
+            orig_page = raw.original_page_number or raw.amendment_page_number
+            orig_ok, _ = verify_quote_on_page(amendment_pdf, orig_page, raw.original_quote)
+            orig_evidence = SourceEvidence(
+                document_kind=DocumentKind.AMENDMENT,
+                filename=amendment_pdf.filename,
+                page_number=orig_page,
+                quote=raw.original_quote,
+                quote_verified=orig_ok,
+                numeric_verified=True,
+                numeric_status=NumericVerificationStatus.NOT_APPLICABLE,
+                reproduced_in_amendment=True,
+            )
+        elif raw.original_page_number:
+            orig_ok, _ = verify_quote_on_page(tender_pdf, raw.original_page_number, raw.original_quote)
+            orig_evidence = SourceEvidence(
+                document_kind=DocumentKind.ORIGINAL_TENDER,
+                filename=tender_pdf.filename,
+                page_number=raw.original_page_number,
+                quote=raw.original_quote,
+                quote_verified=orig_ok,
+                numeric_verified=True,
+                numeric_status=NumericVerificationStatus.NOT_APPLICABLE,
+                reproduced_in_amendment=False,
+            )
+        else:
+            orig_ok = False
 
     is_ambiguous = raw.change_type == ChangeClassification.AMBIGUOUS
     manual_review = raw.manual_review_required or is_ambiguous or (not amend_ok) or (not orig_ok)

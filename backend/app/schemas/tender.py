@@ -98,6 +98,13 @@ class CompanyProfile(BaseModel):
     is_self_declared: bool = True
 
 
+class NumericVerificationStatus(str, Enum):
+    VERIFIED = "VERIFIED"
+    FAILED = "FAILED"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+    MANUAL_REVIEW_REQUIRED = "MANUAL_REVIEW_REQUIRED"
+
+
 class SourceEvidence(BaseModel):
     document_kind: DocumentKind
     filename: str
@@ -105,6 +112,8 @@ class SourceEvidence(BaseModel):
     quote: str
     quote_verified: bool = False
     numeric_verified: bool = True
+    numeric_status: NumericVerificationStatus = NumericVerificationStatus.NOT_APPLICABLE
+    reproduced_in_amendment: bool = False
 
 
 class TenderMetadata(BaseModel):
@@ -143,6 +152,7 @@ class LLMExtractedChange(BaseModel):
     summary: str
     linked_requirement_id: Optional[str] = None
     original_quote: Optional[str] = None
+    original_clause_source: Optional[DocumentKind] = None
     original_page_number: Optional[int] = Field(default=None, ge=1)
     amended_quote: str
     amendment_page_number: int = Field(..., ge=1)
@@ -214,6 +224,8 @@ class EvidenceSummary(BaseModel):
     total_requirements: int
     verified_requirements: int
     unverified_requirements: int
+    numeric_applicable_requirements: int = 0
+    numeric_verified_requirements: int = 0
     total_changes: int
     verified_changes: int
 

@@ -218,3 +218,49 @@ def test_ambiguous_multiple_monetary_amounts_require_manual_review():
     assert verified.evidence.quote_verified is True
     assert verified.evidence.numeric_verified is False
     assert verified.manual_review_required is True
+
+
+def test_numeric_status_not_applicable_and_prefix_percent():
+    from app.schemas.tender import NumericVerificationStatus
+    from app.services.evidence_verification import verify_numeric_status
+
+    assert verify_numeric_status(None, None, "Bid End Date/Time 28-10-2026") == NumericVerificationStatus.NOT_APPLICABLE
+    assert verify_numeric_status(5.0, "%", "ePBG Percentage(%) 5.00") == NumericVerificationStatus.VERIFIED
+
+
+def test_corrigendum_reproduced_previous_clause_attributed_to_amendment():
+    tender_pdf = extract_pdf_pages(
+        make_searchable_pdf(["Original bid document without detailed technical spec attachment."]),
+        "orig.pdf",
+        1024 * 1024,
+        10,
+        10000,
+    )
+    amend_pdf = extract_pdf_pages(
+        make_searchable_pdf([
+            "Previous Clause: 128GB ECC DDR5 RAM. Amendment Clause: 2 x 64GB modules."
+        ]),
+        "corr.pdf",
+        1024 * 1024,
+        10,
+        10000,
+    )
+    ch = LLMExtractedChange(
+        change_id="CHG-REP",
+        change_type=ChangeClassification.TECHNICAL_CHANGED,
+        summary="Memory module count updated",
+        original_quote="128GB ECC DDR5 RAM.",
+        original_clause_source=DocumentKind.AMENDMENT,
+        original_page_number=1,
+        amended_quote="2 x 64GB modules.",
+        amendment_page_number=1,
+        explanation="Updated RAM module count.",
+        potential_impact="Verify OEM BOM.",
+        confidence=0.95,
+    )
+    verified = verify_amendment_change(ch, tender_pdf, amend_pdf)
+    assert verified.original_evidence is not None
+    assert verified.original_evidence.document_kind == DocumentKind.AMENDMENT
+    assert verified.original_evidence.reproduced_in_amendment is True
+    assert verified.original_evidence.quote_verified is True
+    assert verified.amendment_evidence.quote_verified is True

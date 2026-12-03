@@ -11,6 +11,7 @@ from app.schemas.tender import (
     CompanyProfile,
     EvidenceSummary,
     HealthResponse,
+    NumericVerificationStatus,
 )
 from app.services.evidence_verification import verify_amendment_change, verify_requirement
 from app.services.gemini_client import ExtractionProvider, GeminiExtractionProvider
@@ -129,6 +130,12 @@ async def analyze_tender(
 
     verified_req_count = sum(1 for r in verified_requirements if r.evidence.quote_verified)
     verified_chg_count = sum(1 for c in verified_changes if c.amendment_evidence.quote_verified)
+    numeric_applicable = sum(
+        1 for r in verified_requirements if r.evidence.numeric_status != NumericVerificationStatus.NOT_APPLICABLE
+    )
+    numeric_verified = sum(
+        1 for r in verified_requirements if r.evidence.numeric_status == NumericVerificationStatus.VERIFIED
+    )
 
     warnings = list(llm_result.warnings)
     if verified_req_count < len(verified_requirements):
@@ -148,6 +155,8 @@ async def analyze_tender(
             total_requirements=len(verified_requirements),
             verified_requirements=verified_req_count,
             unverified_requirements=len(verified_requirements) - verified_req_count,
+            numeric_applicable_requirements=numeric_applicable,
+            numeric_verified_requirements=numeric_verified,
             total_changes=len(verified_changes),
             verified_changes=verified_chg_count,
         ),

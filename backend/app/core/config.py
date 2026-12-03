@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     max_extracted_chars: int = 250_000
     request_timeout_seconds: int = 60
     rate_limit_per_minute: int = 15
-    trust_proxy_headers: bool = True
+    trust_proxy_headers: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

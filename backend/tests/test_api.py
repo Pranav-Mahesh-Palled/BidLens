@@ -188,7 +188,7 @@ def test_oversized_original_and_amendment_uploads_rejected_early(client, monkeyp
     assert resp2.status_code == 413
 
 
-def test_rate_limiter_respects_forwarded_ip(client):
+def test_rate_limiter_uses_cf_connecting_ip_and_ignores_forged_xff(client):
     from app.api.routes import get_rate_limiter
     from app.core.security import InMemoryRateLimiter
 
@@ -199,15 +199,16 @@ def test_rate_limiter_respects_forwarded_ip(client):
     orig = make_searchable_pdf(["Bid End Date: 20-10-2026. Minimum average annual turnover of Rs. 50 Lakh."])
     r1 = client.post(
         "/api/analyze",
-        headers={"X-Forwarded-For": "203.0.113.10"},
+        headers={"CF-Connecting-IP": "203.0.113.10", "X-Forwarded-For": "198.51.100.1"},
         files={"tender_pdf": ("orig.pdf", orig, "application/pdf")},
         data={"company_profile": "{}"},
     )
     assert r1.status_code == 200
 
+    # Rotating X-Forwarded-For must NOT bypass CF-Connecting-IP rate limit
     r2 = client.post(
         "/api/analyze",
-        headers={"X-Forwarded-For": "203.0.113.10"},
+        headers={"CF-Connecting-IP": "203.0.113.10", "X-Forwarded-For": "198.51.100.2"},
         files={"tender_pdf": ("orig.pdf", orig, "application/pdf")},
         data={"company_profile": "{}"},
     )

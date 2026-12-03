@@ -42,3 +42,22 @@
 - **Commit Hash:** Recorded in this alignment commit on `main` (see `git log -1`).
 - **GitHub Repository URL:** `https://github.com/Pranav-Mahesh-Palled/BidLens`
 - **Push Status:** Pushed `main` to `origin` and verified remotely.
+
+## 2026-12-03 — Phase 2: Indian Goods Tender Domain Research & Product Validation
+
+- **Scope:** Primary-source procurement domain research, 10-category corrigendum impact classification, supplier profile verification matrix, real-world tender/corrigendum walkthrough, and validation of `docs/spec.md` and `docs/architecture.md` without modifying application code or specification files.
+- **Sources Examined:**
+  - `https://doe.gov.in/en/manuals` (HTTP 200; confirmed `Manual for Procurement of Goods - Second Edition, 2024` dated `16/08/2024` is the latest Goods manual).
+  - `https://doe.gov.in/en/manual-procurement-goods-second-edition-2024` (HTTP 200).
+  - `https://doe.gov.in/files/circulars_document/Manual_Goods_2024.pdf` (HTTP 200; 392 PDF pages; Foreword 22 July 2024; GFR/OMs up to June 2024).
+  - `https://democppp.nic.in/cppp8/helpdocdisp` (Unreachable — connection failed; `eprocure.gov.in/cppp/helpdocdisp` returned HTTP 404).
+  - IIT Hyderabad Public Tenders (`https://iith.ac.in/tenders/`): Real-world GeM goods tender `GEM/2026/B/8125646` (GPU Server, 7 pp.) and Corrigendum `GEM/2026/B/8125646-C1` (2 pp.).
+- **Main Findings & Recommendations:**
+  - Real-world corrigenda are frequently short delta PDFs ("Previous Clause -> Amendment Clause") rather than full revised tenders; BidLens must support both modes.
+  - DoE manuals apply to Central Government/CPSEs (customizable per tender) and not automatically to states/local bodies/private buyers; outputs must remain decision-support only.
+  - Recommended adding `supplier_role` (MSE trader exclusion caveat), `dpiit_startup`, and `mii_class` considerations to `CompanyProfile`, plus deterministic unit-normalization and quote-verification before `ProfileComparison`.
+- **Files Changed:**
+  - Created `docs/research/india-goods-tender-domain.md`
+  - Updated `docs/WORKLOG.md`
+- **Validation:** Verified all cited URLs, publication dates, page/section numbers, and real-world tender clauses directly against fetched files; reviewed `git diff` and scanned for secrets prior to commit.
+- **Commit & Push:** Recorded on `main` (`docs(research): document Indian tender and corrigendum workflows`) and pushed to `https://github.com/Pranav-Mahesh-Palled/BidLens`.

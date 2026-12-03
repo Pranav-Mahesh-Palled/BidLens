@@ -79,11 +79,16 @@ npm run build
 
 ## Deployment
 
-### Backend on Render
-1. Connect this GitHub repository to Render using `render.yaml` (Root Directory: `backend`, Health Check: `/api/health`).
-2. Set secret `GEMINI_API_KEY` and `FRONTEND_ORIGIN` (your Vercel URL) in Render Environment settings.
+### Backend on Render (Blueprint)
+1. In Render, create a **New Blueprint Instance** connected to this GitHub repository, keeping the Blueprint **root directory at the repository root** so Render discovers `render.yaml` (`rootDir: backend` and `healthCheckPath: /api/health` are already configured inside `render.yaml`).
+2. When prompted for `sync: false` environment variables, set `GEMINI_API_KEY` (secret) and `FRONTEND_ORIGIN` (your deployed Vercel URL, e.g., `https://bidlens.vercel.app`, with no trailing slash).
+3. Verify `GEMINI_MODEL=gemini-3.5-flash-lite`, `APP_ENV=production`, and `TRUST_PROXY_HEADERS=true` are active, and confirm `GET https://<your-render-service>.onrender.com/api/health` returns HTTP `200`.
 
 ### Frontend on Vercel
-1. Import this GitHub repository into Vercel with Root Directory set to `frontend`.
-2. Set `VITE_API_BASE_URL` to your deployed Render service URL.
-3. Deploy (SPA fallback is configured in `frontend/vercel.json`).
+1. Import this GitHub repository into Vercel with:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** `Vite`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+2. Set `VITE_API_BASE_URL` to your deployed Render service's base URL **without `/api`** (for example, `https://bidlens-api.onrender.com`).
+3. Deploy (SPA fallback is configured in `frontend/vercel.json`) and update Render's `FRONTEND_ORIGIN` to match the final Vercel URL.

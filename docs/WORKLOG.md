@@ -164,3 +164,13 @@
   - Frontend: `4 passed in 1.50s` (`vitest run`), `vite build` succeeded (`366ms`).
   - Local startup smoke check: `GET http://127.0.0.1:8000/api/health` → `200` (`configured_model: "gemini-3.5-flash-lite"`, `gemini_configured: true`); `GET http://127.0.0.1:5173/` → `200`.
 - **Commit & Push:** `chore(release): prepare BidLens public MVP deployment` pushed to `origin/main`.
+
+## 2026-12-03 — Production Deployment Configuration Alignment
+
+- **Verified:**
+  - `backend/app/core/config.py`: `gemini_model` defaults to `gemini-3.5-flash-lite` with environment-variable overrides preserved.
+  - `backend/.env`: `GEMINI_MODEL=gemini-3.5-flash-lite`, `GEMINI_API_KEY` set, and ignored by `.gitignore` (`git check-ignore -v backend/.env`).
+  - `render.yaml`: Located at repository root, `rootDir: backend`, `GEMINI_API_KEY` and `FRONTEND_ORIGIN` configured with `sync: false`, `GEMINI_MODEL=gemini-3.5-flash-lite`.
+- **Updated:** Clarified `README.md` deployment instructions so Render Blueprints keep the repository root (where `render.yaml` lives) and Vercel specifies `frontend`, `Vite`, `npm run build`, `dist`, and `VITE_API_BASE_URL` without `/api`.
+- **Validation:** Backend `42 passed in 1.23s`; Frontend `4 passed in 1.55s`; `vite build` succeeded (`411ms`).
+- **Commit & Push:** `chore(deploy): align production configuration` pushed to `origin/main`.

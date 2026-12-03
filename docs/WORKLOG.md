@@ -150,3 +150,17 @@
   - Improved extracted-text pipeline (`4.485s`): **6/6 (100%)** quote-verified, **2/4** numeric-verified (`2` `NOT_APPLICABLE`), `66.7%` recall (`6/9`), `100%` precision, `CHG-01` attributed to `amendment` (`reproduced_in_amendment=true`).
   - Optional Native PDF Files API experiment (`12.918s`, remote files deleted in `finally`): **9/9 (100%)** recall, **7/9 (77.8%)** quote-verified, kept experimental only.
 - **Files Changed:** `backend/app/core/config.py`, `backend/app/services/pdf_extraction.py`, `backend/app/schemas/tender.py`, `backend/app/services/evidence_verification.py`, `backend/app/services/gemini_client.py`, `backend/app/api/routes.py`, `backend/.env.example`, `.env.example`, `render.yaml`, `README.md`, `backend/tests/test_pdf_and_evidence.py`, `docs/research/evidence-reliability-improvements.md`, `docs/WORKLOG.md`.
+
+## 2026-12-03 — Release Readiness & Deployment Preparation
+
+- **Documentation & Privacy Corrections:**
+  - Updated `docs/research/evidence-reliability-improvements.md` to accurately describe Gemini Files API's 48-hour temporary storage lifetime, record the two public IIT Hyderabad PDFs uploaded (`files/6rvgdd2viac3`, `files/hcbgz0jlik2l`), and document verified deletion (`client.files.get` returned `403 PERMISSION_DENIED`).
+  - Recorded **DoE OM No. F.2/22/2026-PPD dated 09/11/2026** (Abnormally Low Bids >30% below estimate) in `docs/research/india-goods-tender-domain.md` as a post-compilation policy update without expanding MVP scope.
+  - Updated `README.md`, `frontend/src/App.tsx`, `docs/spec.md`, and `docs/architecture.md` to clarify Gemini API text transmission, incomplete-extraction cautions, and `gemini-3.5-flash-lite` default.
+- **Deployment Tooling Check:**
+  - `render` CLI not installed; `npx vercel whoami` returned `Logged out.`. Production Render and Vercel deployments are prepared (`render.yaml`, `frontend/vercel.json`) and awaiting authenticated account deployment.
+- **Final Local Quality Check:**
+  - Backend: `42 passed in 1.27s` (`pytest -v`).
+  - Frontend: `4 passed in 1.50s` (`vitest run`), `vite build` succeeded (`366ms`).
+  - Local startup smoke check: `GET http://127.0.0.1:8000/api/health` → `200` (`configured_model: "gemini-3.5-flash-lite"`, `gemini_configured: true`); `GET http://127.0.0.1:5173/` → `200`.
+- **Commit & Push:** `chore(release): prepare BidLens public MVP deployment` pushed to `origin/main`.

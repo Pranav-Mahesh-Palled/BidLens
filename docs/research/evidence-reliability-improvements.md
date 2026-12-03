@@ -59,7 +59,7 @@ Evaluated on the public IIT Hyderabad GeM tender (`GeM-Bidding-9995138 (1).pdf`,
 | **Improved Text (Phase 6)** | `4.485s` | `6/6 (100%)` | `6/9 (66.7%)` | **`6/6 (100%)`** | `2/4 (50%)` (`2` N/A) | `1/1` (`reproduced_in_amendment=true`) / `0/1` |
 | **Native PDF (Files API)** | `12.918s` | `9/9 (100%)` | **`9/9 (100%)`** | `7/9 (77.8%)` | `1/4 (25%)` (`5` N/A) | `1/1` / `0/1` |
 
-*(Note: Native PDF Files API uploaded only the public IIT Hyderabad PDFs and deleted both remote Gemini files in `finally` immediately after the experiment. It was kept experimental and not integrated into production to preserve zero remote retention and avoid extra latency/upload failure modes.)*
+*(Note on Native PDF Files API Experiment: Only the two public IIT Hyderabad government PDFs were uploaded — `GeM-Bidding-9995138 (1).pdf` as `files/6rvgdd2viac3` and `GeM-Bidding-Corr-9995138-1.pdf` as `files/hcbgz0jlik2l`. Google Gemini Files API uploads are stored temporarily by Google for up to 48 hours and support explicit deletion. Both remote files were explicitly deleted via `client.files.delete` in `finally`, and subsequent `client.files.get` calls returned `403 PERMISSION_DENIED`, confirming they are no longer accessible. Provider-side retention/logging remains governed by Google's API terms. Native PDF input was kept experimental and not integrated into production so extracted-text evidence controls remain mandatory and extra upload latency/failure modes are avoided.)*
 
 ---
 

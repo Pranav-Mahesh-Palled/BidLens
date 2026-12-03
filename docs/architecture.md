@@ -99,7 +99,7 @@ The exact module boundaries may be simplified during implementation, but avoid c
 | PDF text | pypdf | Lightweight page-by-page text extraction; MVP intentionally excludes OCR |
 | AI SDK | Google GenAI Python SDK | Direct Gemini API integration |
 | Structured outputs | Pydantic | Runtime validation of AI response schemas |
-| AI model | Configurable via `GEMINI_MODEL` (default `gemini-3.8-flash`) | `gemini-3.8-flash` verified in official Google AI docs (`ai.google.dev/gemini-api/docs/models`); live API call depends on runtime `GEMINI_API_KEY` |
+| AI model | Configurable via `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) | Validated live against `GEM/2026/B/8125646`; `gemini-3.8-flash` returned `503 UNAVAILABLE` during live testing |
 | Frontend hosting | Vercel | Static Vite deployment |
 | Backend hosting | Render | Straightforward FastAPI web service deployment |
 | Persistence | Browser localStorage only | No database needed for a single-user, stateless MVP |

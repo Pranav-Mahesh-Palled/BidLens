@@ -199,7 +199,7 @@ export const App: React.FC = () => {
                   BidLens helps MSMEs and small suppliers review Indian government goods tenders, spot what a corrigendum explicitly changes, and compare numeric/statutory criteria against a self-declared company profile—with every claim backed by page numbers and verbatim quotes.
                 </p>
                 <div className="banner banner-info">
-                  <strong>Informational Tool Only:</strong> BidLens does not determine legal eligibility, auto-apply MSE/Startup exemptions, or submit bids. Public documents only; searchable PDFs only (no OCR in MVP).
+                  <strong>Informational Tool Only:</strong> BidLens does not determine legal eligibility, auto-apply MSE/Startup exemptions, or submit bids. Automated extraction may miss clauses or misread complex tables—always review the full original tender and corrigendum directly. Public searchable PDFs only (no OCR in MVP).
                 </div>
                 <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
                   <button type="button" className="btn btn-primary" onClick={() => setView("upload")}>
@@ -241,7 +241,7 @@ export const App: React.FC = () => {
             <div className="card">
               <h2>Upload Tender &amp; Corrigendum PDFs</h2>
               <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>
-                Upload searchable English/bilingual PDFs (max {health?.max_upload_mb ?? 15} MB per file, {health?.max_total_pages ?? 120} pages combined). Document text is sent to Google Gemini for structured extraction and is not stored by BidLens.
+                Upload searchable English/bilingual PDFs (max {health?.max_upload_mb ?? 15} MB per file, {health?.max_total_pages ?? 120} pages combined). Extracted tender text is transmitted to Google&apos;s Gemini API for structured extraction (governed by Google&apos;s API terms); BidLens does not persist uploaded files on its backend. Automated extraction may be incomplete—always review the official tender directly.
               </p>
 
               {uploadError && (

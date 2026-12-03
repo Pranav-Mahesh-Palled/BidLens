@@ -9,6 +9,7 @@
 ## Key Capabilities
 
 - **Searchable PDF Ingestion (`pypdf`):** Accepts an original tender PDF and an optional corrigendum/amendment PDF (delta-style or revised), validating PDF signatures, size/page caps, and selectable text layers (no OCR in MVP).
+- **Privacy & Data Handling:** BidLens is stateless—uploaded PDFs are processed in temporary backend storage and deleted immediately after the request, and `CompanyProfile` data stays in browser `localStorage` only. However, extracted tender text is transmitted over HTTPS to Google's Gemini API for structured extraction (governed by Google's API terms). Upload public tender documents only; do not upload confidential business records.
 - **Structured AI Extraction (`google-genai` + Pydantic):** Extracts categorized requirements and corrigendum changes with `gemini-3.5-flash-lite` (configurable via `GEMINI_MODEL`).
 - **4-Part Backend Evidence Verification:** Verifies that every cited page exists, the supporting quotation appears on that page (with safe whitespace normalization), and numeric values/units match the quotation. Missing or unverifiable evidence forces `manual_review_required = true`.
 - **9-Classification Corrigendum Change Ledger:** `ADDED`, `MODIFIED`, `REMOVED`, `CLARIFICATION`, `DEADLINE_CHANGED`, `SECURITY_CHANGED`, `TECHNICAL_CHANGED`, `EXPERIENCE_CHANGED`, and `AMBIGUOUS`.

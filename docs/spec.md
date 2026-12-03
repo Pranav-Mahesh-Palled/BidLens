@@ -134,7 +134,7 @@ The application must **never** automatically decide:
 ## 8. AI functionality
 
 ### Model
-Use the Google GenAI Python SDK (`google-genai`) with a configurable Gemini model (`GEMINI_MODEL`, default candidate `gemini-3.8-flash` — verified against official `ai.google.dev/gemini-api/docs/models`; live API invocation requires `GEMINI_API_KEY` at runtime).
+Use the Google GenAI Python SDK (`google-genai`) with a configurable Gemini model (`GEMINI_MODEL`, default `gemini-3.5-flash-lite` — validated live against `GEM/2026/B/8125646`; `gemini-3.8-flash` returned `503 UNAVAILABLE` during live testing).
 
 ### AI responsibilities
 - Extract structured tender requirements from page-labelled text.

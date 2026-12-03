@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 import os
 import tempfile
+from fastapi import UploadFile
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
@@ -9,6 +10,33 @@ from app.core.errors import BadRequestError, PayloadTooLargeError, Unprocessable
 
 PDF_MAGIC = b"%PDF-"
 MIN_TOTAL_EXTRACTABLE_CHARS = 40
+UPLOAD_CHUNK_BYTES = 64 * 1024
+
+
+async def read_upload_bounded(
+    upload: UploadFile,
+    max_bytes: int,
+    label: str,
+    chunk_size: int = UPLOAD_CHUNK_BYTES,
+) -> bytes:
+    """Read an uploaded file in bounded chunks, aborting immediately if max_bytes is exceeded."""
+    chunks: list[bytes] = []
+    total = 0
+    try:
+        while True:
+            chunk = await upload.read(chunk_size)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                mb_limit = max(1, max_bytes // (1024 * 1024))
+                raise PayloadTooLargeError(
+                    f"{label} exceeds the {mb_limit} MB upload limit."
+                )
+            chunks.append(chunk)
+        return b"".join(chunks)
+    finally:
+        await upload.close()
 
 
 @dataclass(frozen=True)

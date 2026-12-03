@@ -28,12 +28,12 @@ type ViewId =
   | "evidence"
   | "report";
 
-const PROGRESS_STEPS = [
-  "Validating searchable PDF files",
-  "Extracting page-indexed text",
-  "Running structured AI requirement & corrigendum extraction",
-  "Verifying source page numbers, quotations, and numeric values",
-  "Evaluating deterministic supplier readiness",
+const SERVER_PIPELINE_STAGES = [
+  "Validate PDF signature, upload size limits, and searchable text",
+  "Extract page-indexed text from uploaded PDF(s)",
+  "Run structured AI requirement & corrigendum extraction",
+  "Verify source page numbers, quotations, and numeric/unit agreement",
+  "Evaluate deterministic supplier readiness",
 ];
 
 export const App: React.FC = () => {
@@ -43,7 +43,7 @@ export const App: React.FC = () => {
   const [amendmentFile, setAmendmentFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [progressIndex, setProgressIndex] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
@@ -65,8 +65,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!isAnalyzing) return;
     const timer = window.setInterval(() => {
-      setProgressIndex((prev) => (prev < PROGRESS_STEPS.length - 1 ? prev + 1 : prev));
-    }, 900);
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [isAnalyzing]);
 
@@ -112,7 +112,7 @@ export const App: React.FC = () => {
     }
 
     setIsAnalyzing(true);
-    setProgressIndex(0);
+    setElapsedSeconds(0);
     setView("progress");
 
     try {
@@ -209,7 +209,7 @@ export const App: React.FC = () => {
                     Edit Company Profile
                   </button>
                   <button type="button" className="btn btn-secondary" onClick={handleLoadSyntheticDemo}>
-                    Load Synthetic Demo Preview
+                    Load Synthetic Demo Preview (Offline Fixture)
                   </button>
                 </div>
               </div>
@@ -294,7 +294,7 @@ export const App: React.FC = () => {
                     {isAnalyzing ? "Analyzing..." : "Analyze Tender & Readiness"}
                   </button>
                   <button type="button" className="btn btn-secondary" onClick={handleLoadSyntheticDemo}>
-                    Load Synthetic Demo Preview
+                    Load Synthetic Demo Preview (Offline Fixture)
                   </button>
                 </div>
               </form>
@@ -311,24 +311,19 @@ export const App: React.FC = () => {
 
           {view === "progress" && (
             <div className="card">
-              <h2>Analysis Progress</h2>
+              <h2>Analysis Status</h2>
               {isAnalyzing ? (
                 <div>
-                  <p style={{ color: "var(--text-muted)" }}>
-                    Processing documents... Free-tier backend instances may take a few seconds to warm up.
+                  <div className="banner banner-info">
+                    <strong>Request in progress ({elapsedSeconds}s elapsed):</strong> Waiting for the backend to complete analysis and return the verified response. Individual server stages are not streamed live; free-tier instances may take a few seconds to wake up.
+                  </div>
+                  <p style={{ color: "var(--text-muted)", marginBottom: "0.5rem" }}>
+                    Pipeline stages executed on the server:
                   </p>
-                  <ol style={{ paddingLeft: "1.25rem" }}>
-                    {PROGRESS_STEPS.map((step, idx) => (
-                      <li
-                        key={step}
-                        style={{
-                          marginBottom: "0.45rem",
-                          fontWeight: idx === progressIndex ? 700 : 400,
-                          color: idx <= progressIndex ? "var(--text)" : "var(--text-muted)",
-                        }}
-                      >
-                        {idx < progressIndex ? "✓ " : idx === progressIndex ? "⏳ " : ""}
-                        {step}
+                  <ol style={{ paddingLeft: "1.25rem", color: "var(--text-muted)" }}>
+                    {SERVER_PIPELINE_STAGES.map((stage) => (
+                      <li key={stage} style={{ marginBottom: "0.35rem" }}>
+                        {stage}
                       </li>
                     ))}
                   </ol>

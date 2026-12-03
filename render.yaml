@@ -7,6 +7,8 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
+      - key: APP_ENV
+        value: production
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
@@ -15,6 +17,8 @@ services:
         sync: false
       - key: MAX_UPLOAD_MB
         value: "15"
+      - key: MAX_COMBINED_UPLOAD_MB
+        value: "25"
       - key: MAX_TOTAL_PAGES
         value: "120"
       - key: REQUEST_TIMEOUT_SECONDS

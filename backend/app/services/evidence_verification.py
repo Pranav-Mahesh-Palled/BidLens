@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 import re
 from typing import Optional
 
@@ -13,8 +15,56 @@ from app.schemas.tender import (
 from app.services.pdf_extraction import ExtractedPDF
 
 
-_LAKH = 100_000.0
-_CRORE = 10_000_000.0
+_LAKH = Decimal("100000")
+_CRORE = Decimal("10000000")
+
+_CURRENCY_MAP = {
+    "₹": "INR",
+    "rs": "INR",
+    "rs.": "INR",
+    "inr": "INR",
+    "rupees": "INR",
+    "rupee": "INR",
+    "$": "USD",
+    "usd": "USD",
+    "€": "EUR",
+    "eur": "EUR",
+    "£": "GBP",
+    "gbp": "GBP",
+}
+
+_MONETARY_SCALES = {
+    "lakh": _LAKH,
+    "lac": _LAKH,
+    "lakhs": _LAKH,
+    "lacs": _LAKH,
+    "crore": _CRORE,
+    "crores": _CRORE,
+    "cr": _CRORE,
+}
+
+_NON_MONETARY_UNIT_FAMILIES = {
+    "year": "years",
+    "years": "years",
+    "yr": "years",
+    "yrs": "years",
+    "month": "months",
+    "months": "months",
+    "day": "days",
+    "days": "days",
+    "%": "percent",
+    "percent": "percent",
+    "pct": "percent",
+}
+
+
+@dataclass(frozen=True)
+class BoundNumericMention:
+    raw_value: Decimal
+    currency: Optional[str]
+    scale_unit: Optional[str]
+    non_monetary_unit: Optional[str]
+    normalized_inr: Optional[Decimal]
 
 
 def normalize_text(text: str) -> str:
@@ -31,54 +81,145 @@ def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", normalized).strip().lower()
 
 
-def _extract_quote_numbers(quote: str) -> list[float]:
-    """Extract numeric literals from a quote, scaling Indian lakh/crore suffixes when attached."""
-    results: list[float] = []
-    pattern = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|lakhs|crore|crores|cr)?", re.I)
-    for match in pattern.finditer(quote):
-        raw_num = match.group(1).replace(",", "")
+def _canon_currency(raw: Optional[str]) -> Optional[str]:
+    if not raw:
+        return None
+    cleaned = raw.strip().lower()
+    return _CURRENCY_MAP.get(cleaned, raw.strip().upper())
+
+
+def _extract_bound_mentions(quote: str) -> list[BoundNumericMention]:
+    """Extract numeric mentions bound strictly to their immediate currency and unit tokens."""
+    pattern = re.compile(
+        r"(?:(?P<pre_cur>₹|rs\.?|inr|usd|\$|eur|€|gbp|£)\s*)?"
+        r"(?P<num>\d[\d,]*(?:\.\d+)?)"
+        r"(?:\s*(?P<unit>lakhs?|lacs?|crores?|cr|years?|yrs?|months?|days?|%|percent))?"
+        r"(?:\s*(?P<post_cur>inr|rs\.?|rupees?|usd|eur|gbp))?",
+        re.I,
+    )
+    mentions: list[BoundNumericMention] = []
+    for m in pattern.finditer(quote):
+        raw_num = m.group("num").replace(",", "")
         try:
-            val = float(raw_num)
-        except ValueError:
+            dec_val = Decimal(raw_num)
+        except InvalidOperation:
             continue
-        results.append(val)
-        suffix = (match.group(2) or "").lower()
-        if suffix in ("lakh", "lac", "lakhs"):
-            results.append(val * _LAKH)
-        elif suffix in ("crore", "crores", "cr"):
-            results.append(val * _CRORE)
-    return results
+
+        cur = _canon_currency(m.group("pre_cur") or m.group("post_cur"))
+        unit_tok = (m.group("unit") or "").strip().lower()
+
+        scale_unit: Optional[str] = None
+        non_mon_unit: Optional[str] = None
+        norm_inr: Optional[Decimal] = None
+
+        if unit_tok in _MONETARY_SCALES:
+            scale_unit = "lakh" if unit_tok.startswith("la") else "crore"
+            if cur is None or cur == "INR":
+                norm_inr = dec_val * _MONETARY_SCALES[unit_tok]
+                cur = cur or "INR"
+        elif unit_tok in _NON_MONETARY_UNIT_FAMILIES:
+            non_mon_unit = _NON_MONETARY_UNIT_FAMILIES[unit_tok]
+        elif cur == "INR":
+            norm_inr = dec_val
+
+        mentions.append(
+            BoundNumericMention(
+                raw_value=dec_val,
+                currency=cur,
+                scale_unit=scale_unit,
+                non_monetary_unit=non_mon_unit,
+                normalized_inr=norm_inr,
+            )
+        )
+    return mentions
+
+
+def _to_decimal_inr(value: Decimal, unit: Optional[str], currency: Optional[str]) -> tuple[Optional[Decimal], bool]:
+    """Convert extracted value+unit+currency to canonical INR Decimal; returns (amount, is_monetary_with_unit)."""
+    canon_cur = _canon_currency(currency)
+    u = (unit or "").strip().lower()
+
+    if canon_cur and canon_cur != "INR":
+        return None, True
+
+    if u in _MONETARY_SCALES:
+        return value * _MONETARY_SCALES[u], True
+
+    if u in ("inr", "rs", "rs.", "rupees", "rupee"):
+        return value, True
+
+    if canon_cur == "INR" and not u:
+        # Currency INR declared without scale unit: treat as raw INR only if value is plausible (>0)
+        return value, False
+
+    return None, False
 
 
 def verify_numeric_agreement(
     numeric_value: Optional[float],
     unit: Optional[str],
     quote: str,
+    currency: Optional[str] = None,
 ) -> bool:
-    """Check that an extracted numeric value agrees with numbers present in the supporting quote."""
+    """Strictly verify that extracted numeric value, unit, and currency agree with a bound mention in the quote."""
     if numeric_value is None:
         return True
     if not quote or not quote.strip():
         return False
 
-    candidates = _extract_quote_numbers(quote)
-    if not candidates:
+    try:
+        expected_dec = Decimal(str(numeric_value))
+    except InvalidOperation:
         return False
 
-    unit_lower = (unit or "").lower()
-    scaled_expected = [numeric_value]
-    if "lakh" in unit_lower or "lac" in unit_lower:
-        scaled_expected.append(numeric_value * _LAKH)
-        scaled_expected.append(numeric_value / _LAKH)
-    elif "crore" in unit_lower or unit_lower == "cr":
-        scaled_expected.append(numeric_value * _CRORE)
-        scaled_expected.append(numeric_value / _CRORE)
+    mentions = _extract_bound_mentions(quote)
+    if not mentions:
+        return False
 
-    for expected in scaled_expected:
-        for candidate in candidates:
-            tol = max(1e-3, abs(expected) * 0.01)
-            if abs(candidate - expected) <= tol:
+    canon_cur = _canon_currency(currency)
+    u = (unit or "").strip().lower()
+
+    # Case 1: Monetary / Indian scale comparison (Lakh, Crore, INR)
+    expected_inr, has_explicit_monetary_unit = _to_decimal_inr(expected_dec, unit, currency)
+    if expected_inr is not None or canon_cur is not None or u in _MONETARY_SCALES:
+        if canon_cur and canon_cur != "INR":
+            # Non-INR currency: require matching currency and exact raw value
+            for m in mentions:
+                if m.currency == canon_cur and abs(m.raw_value - expected_dec) <= Decimal("0.01"):
+                    return True
+            return False
+
+        if expected_inr is None:
+            return False
+
+        # If unit was omitted on a monetary claim, require explicit INR/scale on the quote AND exact match
+        matched_mentions = 0
+        ambiguous_monetary = set()
+        for m in mentions:
+            if m.currency and m.currency != "INR":
+                continue
+            if m.normalized_inr is not None:
+                ambiguous_monetary.add(m.normalized_inr)
+                tol = max(Decimal("0.01"), expected_inr * Decimal("0.001"))
+                if abs(m.normalized_inr - expected_inr) <= tol:
+                    # If extracted unit was omitted (e.g. unit=None), do NOT silently pass scaled lakh/crore ambiguity
+                    if not has_explicit_monetary_unit and m.scale_unit is not None:
+                        continue
+                    matched_mentions += 1
+
+        # If quote contains multiple distinct monetary figures and we matched, ensure it's unambiguous;
+        # if zero matched (e.g., 5 lakh vs 5 crore, or missing unit), fail -> manual review.
+        return matched_mentions > 0
+
+    # Case 2: Non-monetary unit (years, months, days, %)
+    if u in _NON_MONETARY_UNIT_FAMILIES:
+        expected_family = _NON_MONETARY_UNIT_FAMILIES[u]
+        for m in mentions:
+            if m.non_monetary_unit == expected_family and abs(m.raw_value - expected_dec) <= Decimal("0.01"):
                 return True
+        return False
+
+    # Case 3: Unit omitted completely -> unsafe to auto-verify numeric claims without unit context
     return False
 
 
@@ -112,7 +253,7 @@ def verify_requirement(
     doc_name = target_pdf.filename if target_pdf else f"{raw.source_document.value}.pdf"
 
     quote_ok, quote_err = verify_quote_on_page(target_pdf, raw.page_number, raw.supporting_quote)
-    numeric_ok = verify_numeric_agreement(raw.numeric_value, raw.unit, raw.supporting_quote)
+    numeric_ok = verify_numeric_agreement(raw.numeric_value, raw.unit, raw.supporting_quote, raw.currency)
 
     reasons: list[str] = []
     if raw.review_reason:
@@ -121,7 +262,7 @@ def verify_requirement(
         reasons.append(quote_err)
     if not numeric_ok:
         reasons.append(
-            f"Extracted numeric value ({raw.numeric_value} {raw.unit or ''}) could not be confirmed in the supporting quotation."
+            f"Extracted numeric value ({raw.numeric_value} {raw.currency or ''} {raw.unit or ''}) could not be confirmed with matching unit/currency in the supporting quotation."
         )
 
     manual_review = raw.manual_review_required or (not quote_ok) or (not numeric_ok)

@@ -14,7 +14,7 @@ from app.schemas.tender import (
 )
 from app.services.evidence_verification import verify_amendment_change, verify_requirement
 from app.services.gemini_client import ExtractionProvider, GeminiExtractionProvider
-from app.services.pdf_extraction import ExtractedPDF, extract_pdf_pages
+from app.services.pdf_extraction import ExtractedPDF, extract_pdf_pages, read_upload_bounded
 from app.services.profile_matching import build_action_checklist, compare_requirement_with_profile
 
 
@@ -25,7 +25,10 @@ _rate_limiter_instance: InMemoryRateLimiter | None = None
 def get_rate_limiter(settings: Settings = Depends(get_settings)) -> InMemoryRateLimiter:
     global _rate_limiter_instance
     if _rate_limiter_instance is None or _rate_limiter_instance.max_requests != settings.rate_limit_per_minute:
-        _rate_limiter_instance = InMemoryRateLimiter(settings.rate_limit_per_minute)
+        _rate_limiter_instance = InMemoryRateLimiter(
+            settings.rate_limit_per_minute,
+            trust_proxy_headers=settings.trust_proxy_headers,
+        )
     return _rate_limiter_instance
 
 
@@ -64,7 +67,11 @@ async def analyze_tender(
     except (json.JSONDecodeError, ValidationError) as exc:
         raise UnprocessableDocumentError("Invalid company_profile JSON payload.") from exc
 
-    tender_bytes = await tender_pdf.read()
+    tender_bytes = await read_upload_bounded(
+        tender_pdf,
+        max_bytes=settings.max_upload_bytes,
+        label="Original tender PDF",
+    )
     extracted_tender: ExtractedPDF = extract_pdf_pages(
         raw_bytes=tender_bytes,
         filename=tender_pdf.filename or "original_tender.pdf",
@@ -76,7 +83,15 @@ async def analyze_tender(
 
     extracted_amendment: ExtractedPDF | None = None
     if amendment_pdf is not None and (amendment_pdf.filename or "").strip():
-        amend_bytes = await amendment_pdf.read()
+        remaining_bytes = min(
+            settings.max_upload_bytes,
+            max(0, settings.max_combined_upload_bytes - len(tender_bytes)),
+        )
+        amend_bytes = await read_upload_bounded(
+            amendment_pdf,
+            max_bytes=remaining_bytes,
+            label="Corrigendum/amendment PDF (or combined upload)",
+        )
         if not amend_bytes:
             raise BadRequestError("Uploaded amendment PDF is empty.")
         remaining_pages = max(1, settings.max_total_pages - extracted_tender.page_count)

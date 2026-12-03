@@ -47,7 +47,11 @@ def test_turnover_meets_declared_profile():
     profile = CompanyProfile(
         company_name="Acme Instruments Pvt Ltd",
         supplier_role=SupplierRole.MANUFACTURER,
-        annual_turnover_by_fy={"2023-24": 6_000_000, "2024-25": 7_000_000},
+        annual_turnover_by_fy={
+            "2022-23": 5_500_000,
+            "2023-24": 6_000_000,
+            "2024-25": 7_000_000,
+        },
         currency="INR",
     )
     res = compare_requirement_with_profile(req, profile)
@@ -57,7 +61,11 @@ def test_turnover_meets_declared_profile():
 def test_turnover_potential_gap():
     req = _make_req()
     profile = CompanyProfile(
-        annual_turnover_by_fy={"2024-25": 2_500_000},
+        annual_turnover_by_fy={
+            "2022-23": 2_000_000,
+            "2023-24": 2_500_000,
+            "2024-25": 3_000_000,
+        },
         currency="INR",
     )
     res = compare_requirement_with_profile(req, profile)
@@ -102,3 +110,97 @@ def test_udyam_never_auto_decides_emd_exemption_and_flags_trader():
     res = compare_requirement_with_profile(req, trader_profile)
     assert res.status == ReadinessStatus.MANUAL_REVIEW_REQUIRED
     assert any("excluded" in note.lower() for note in res.conditions_to_verify)
+
+
+def test_turnover_exact_three_year_average():
+    req = _make_req(relevant_period="Last 3 FYs")
+    profile = CompanyProfile(
+        annual_turnover_by_fy={"2022-23": 4_500_000, "2023-24": 5_000_000, "2024-25": 6_000_000},
+        currency="INR",
+    )
+    res = compare_requirement_with_profile(req, profile)
+    assert res.status == ReadinessStatus.MEETS_DECLARED_PROFILE
+
+
+def test_turnover_three_year_period_with_one_missing_year():
+    req = _make_req(relevant_period="2022-23, 2023-24, 2024-25")
+    profile = CompanyProfile(
+        annual_turnover_by_fy={"2022-23": 6_000_000, "2024-25": 7_000_000},
+        currency="INR",
+    )
+    res = compare_requirement_with_profile(req, profile)
+    assert res.status == ReadinessStatus.INFORMATION_MISSING
+    assert "2023-24" in res.explanation
+
+
+def test_turnover_two_declared_years_when_three_required():
+    req = _make_req(relevant_period="Last 3 FYs")
+    profile = CompanyProfile(
+        annual_turnover_by_fy={"2023-24": 8_000_000, "2024-25": 9_000_000},
+        currency="INR",
+    )
+    res = compare_requirement_with_profile(req, profile)
+    assert res.status == ReadinessStatus.INFORMATION_MISSING
+
+
+def test_turnover_more_years_declared_uses_only_latest_n():
+    # Oldest year 2021-22 is huge (50 Cr), but latest 3 FYs average 30L < 50L -> must NOT pass!
+    req = _make_req(relevant_period="Last 3 FYs")
+    profile = CompanyProfile(
+        annual_turnover_by_fy={
+            "2021-22": 500_000_000,
+            "2022-23": 3_000_000,
+            "2023-24": 3_000_000,
+            "2024-25": 3_000_000,
+        },
+        currency="INR",
+    )
+    res = compare_requirement_with_profile(req, profile)
+    assert res.status == ReadinessStatus.POTENTIAL_GAP
+
+
+def test_turnover_single_year_requirement():
+    req = _make_req(
+        description="Minimum annual turnover of Rs. 50 Lakh in FY 2024-25",
+        relevant_period="FY 2024-25",
+    )
+    profile = CompanyProfile(
+        annual_turnover_by_fy={"2024-25": 5_500_000},
+        currency="INR",
+    )
+    res = compare_requirement_with_profile(req, profile)
+    assert res.status == ReadinessStatus.MEETS_DECLARED_PROFILE
+
+
+def test_turnover_each_year_vs_average_threshold():
+    # Average is 53.3L >= 50L, but 2023-24 is 40L < 50L -> must be POTENTIAL_GAP for "each of"
+    req = _make_req(
+        description="Minimum annual turnover of Rs. 50 Lakh in each of the last 3 FYs",
+        relevant_period="Last 3 FYs",
+    )
+    profile = CompanyProfile(
+        annual_turnover_by_fy={"2022-23": 6_000_000, "2023-24": 4_000_000, "2024-25": 6_000_000},
+        currency="INR",
+    )
+    res = compare_requirement_with_profile(req, profile)
+    assert res.status == ReadinessStatus.POTENTIAL_GAP
+
+
+def test_turnover_invalid_or_negative_values():
+    req = _make_req(relevant_period="Last 3 FYs")
+    profile = CompanyProfile(
+        annual_turnover_by_fy={"2022-23": 6_000_000, "2023-24": -100, "2024-25": 6_000_000},
+        currency="INR",
+    )
+    res = compare_requirement_with_profile(req, profile)
+    assert res.status == ReadinessStatus.MANUAL_REVIEW_REQUIRED
+
+
+def test_turnover_missing_relevant_period():
+    req = _make_req(relevant_period=None)
+    profile = CompanyProfile(
+        annual_turnover_by_fy={"2022-23": 6_000_000, "2023-24": 6_000_000, "2024-25": 6_000_000},
+        currency="INR",
+    )
+    res = compare_requirement_with_profile(req, profile)
+    assert res.status == ReadinessStatus.MANUAL_REVIEW_REQUIRED

@@ -133,3 +133,30 @@ def test_amendment_verification_flags_ambiguous():
     verified = verify_amendment_change(ambiguous, tender_pdf, amend_pdf)
     assert verified.amendment_evidence.quote_verified is True
     assert verified.manual_review_required is True
+
+
+def test_numeric_verification_strict_currency_and_unit_binding():
+    # ₹5 lakh against ₹5 lakh -> valid
+    assert verify_numeric_agreement(5, "Lakh", "Minimum EMD ₹5 lakh", "INR") is True
+    # ₹5 crore against ₹5 crore -> valid
+    assert verify_numeric_agreement(5, "Crore", "Turnover ₹5 crore", "INR") is True
+    # ₹5 lakh against ₹5 crore -> INVALID
+    assert verify_numeric_agreement(5, "Crore", "Minimum EMD ₹5 lakh", "INR") is False
+    assert verify_numeric_agreement(5, "Lakh", "Minimum turnover ₹5 crore", "INR") is False
+    # ₹50 lakh against ₹5 crore -> INVALID
+    assert verify_numeric_agreement(5, "Crore", "Minimum turnover ₹50 lakh", "INR") is False
+    # Correct number but wrong currency -> INVALID
+    assert verify_numeric_agreement(50, "Lakh", "Fee USD 50", "INR") is False
+    assert verify_numeric_agreement(50, "INR", "Fee $50", "INR") is False
+    # Multiple unrelated numbers in the same quotation -> matches only bound ₹50 Lakh
+    assert verify_numeric_agreement(
+        50,
+        "Lakh",
+        "Clause 12 of Tender 2026: minimum turnover INR 50 Lakh in 3 years.",
+        "INR",
+    ) is True
+    # Missing unit -> invalid (forces manual review)
+    assert verify_numeric_agreement(50, None, "Minimum turnover 50", None) is False
+    assert verify_numeric_agreement(50, None, "Minimum turnover ₹50 lakh", "INR") is False
+    # Ambiguous financial figure without unit -> invalid
+    assert verify_numeric_agreement(500000, "INR", "EMD amount 500000", None) is False

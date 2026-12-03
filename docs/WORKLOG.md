@@ -89,3 +89,23 @@
   - Live local startup smoke test: `GET http://127.0.0.1:8000/api/health` -> `200`, `GET http://127.0.0.1:5173/` -> `200`.
   - Gemini model `gemini-3.8-flash` verified in official docs (`https://ai.google.dev/gemini-api/docs/models`); live Gemini API call not run because `GEMINI_API_KEY` is not set in local environment.
 - **Commit & Push:** Recorded on `main` (`test: add tender analysis and workflow coverage`) and pushed to `origin/main`.
+
+## 2026-12-03 — Pre-Deployment Code Review & Hardening
+
+- **Issues Found:**
+  1. `evidence_verification.py`: `verify_numeric_agreement` previously scaled raw numbers loosely, allowing `₹5 lakh` to match `₹5 crore` and ignoring currency mismatches or omitted units.
+  2. `profile_matching.py`: `_compute_declared_turnover_inr` previously averaged all declared FYs without checking `relevant_period`, consecutive FY windows, or `average` vs. `each_year` vs. `any_single_year` basis, and silently dropped negative entries.
+  3. `routes.py`: `await upload.read()` buffered entire uploads into memory before checking `max_upload_bytes`.
+  4. `security.py` & `config.py`: Rate limiter ignored `X-Forwarded-For` behind reverse proxies, lacked stale-key pruning, and CORS included `localhost:5173` unconditionally.
+  5. `App.tsx`: `PROGRESS_STEPS` used a simulated `setInterval` ticker that implied real backend step-by-step progress.
+- **Corrective Changes:**
+  - Rewrote `evidence_verification.py` with `Decimal` arithmetic and strict `(currency, unit, value)` binding; added 8 numeric/unit regression cases.
+  - Rewrote turnover evaluation in `profile_matching.py` with strict FY window matching, `average`/`each_year`/`any_single_year` distinction, invalid/negative rejection, and 8 turnover regression cases.
+  - Added bounded `64 KB` chunked `read_upload_bounded` + combined upload cap in `pdf_extraction.py` / `routes.py` and early-abort `413` tests.
+  - Added `X-Forwarded-For` client IP resolution, stale-bucket pruning, `APP_ENV=production` CORS gating, and documented single-instance rate-limit scope.
+  - Replaced simulated progress ticker in `App.tsx` with an honest elapsed-time status view; clarified `31.01.2026` GFR compilation cutoff in `docs/research/india-goods-tender-domain.md`.
+- **Test Results:**
+  - Backend: `28 passed in 0.21s` (`pytest -v`)
+  - Frontend: `4 passed in 1.82s` (`vitest run`), `vite build` succeeded (`452ms`)
+- **Files Modified:** `backend/app/services/evidence_verification.py`, `backend/app/services/profile_matching.py`, `backend/app/services/pdf_extraction.py`, `backend/app/api/routes.py`, `backend/app/core/config.py`, `backend/app/core/security.py`, `render.yaml`, `backend/tests/test_pdf_and_evidence.py`, `backend/tests/test_profile_matching.py`, `backend/tests/test_api.py`, `backend/tests/test_e2e_workflow.py`, `frontend/src/App.tsx`, `docs/research/india-goods-tender-domain.md`, `docs/WORKLOG.md`.
+- **Commit & Push:** Recorded on `main` (`fix: harden numeric evidence, turnover matching, and upload bounds`) and pushed to `origin/main`.

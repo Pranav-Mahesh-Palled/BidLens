@@ -51,6 +51,7 @@ class MockSuccessProvider:
                     mandatory_status=MandatoryStatus.MANDATORY,
                     comparison_field=ComparisonField.NONE,
                     operator=ComparisonOperator.MANUAL_REVIEW,
+                    relevant_period="Last 3 FYs",
                     source_document=DocumentKind.ORIGINAL_TENDER,
                     page_number=1,
                     supporting_quote="Bid End Date: 20-10-2026",
@@ -67,6 +68,7 @@ class MockSuccessProvider:
                     mandatory_status=MandatoryStatus.MANDATORY,
                     comparison_field=ComparisonField.MIN_ANNUAL_TURNOVER,
                     operator=ComparisonOperator.GTE,
+                    relevant_period="Last 3 FYs",
                     source_document=DocumentKind.ORIGINAL_TENDER,
                     page_number=1,
                     supporting_quote="Minimum average annual turnover of Rs. 50 Lakh",
@@ -98,7 +100,11 @@ def test_analyze_base_and_corrigendum_with_mock_gemini(client):
     profile = {
         "company_name": "Synthetic Supplier",
         "supplier_role": "manufacturer",
-        "annual_turnover_by_fy": {"2024-25": 6000000},
+        "annual_turnover_by_fy": {
+            "2022-23": 5500000,
+            "2023-24": 6000000,
+            "2024-25": 6500000,
+        },
         "currency": "INR",
     }
 
@@ -153,3 +159,56 @@ def test_analyze_provider_errors(client):
             data={"company_profile": "{}"},
         )
         assert resp.status_code == expected_code
+
+
+def test_oversized_original_and_amendment_uploads_rejected_early(client, monkeypatch):
+    from app.core.config import Settings, get_settings
+
+    small_settings = Settings(max_upload_mb=1, max_combined_upload_mb=1)
+    app.dependency_overrides[get_settings] = lambda: small_settings
+    app.dependency_overrides[get_extraction_provider] = lambda: MockSuccessProvider()
+
+    oversized = b"%PDF-1.4\n" + (b"A" * (1024 * 1024 + 100))
+    resp = client.post(
+        "/api/analyze",
+        files={"tender_pdf": ("huge.pdf", oversized, "application/pdf")},
+        data={"company_profile": "{}"},
+    )
+    assert resp.status_code == 413
+
+    valid_small = make_searchable_pdf(["Valid searchable original tender text for combined limit test."])
+    resp2 = client.post(
+        "/api/analyze",
+        files={
+            "tender_pdf": ("orig.pdf", valid_small, "application/pdf"),
+            "amendment_pdf": ("huge_corr.pdf", oversized, "application/pdf"),
+        },
+        data={"company_profile": "{}"},
+    )
+    assert resp2.status_code == 413
+
+
+def test_rate_limiter_respects_forwarded_ip(client):
+    from app.api.routes import get_rate_limiter
+    from app.core.security import InMemoryRateLimiter
+
+    strict_limiter = InMemoryRateLimiter(max_requests_per_minute=1, trust_proxy_headers=True)
+    app.dependency_overrides[get_rate_limiter] = lambda: strict_limiter
+    app.dependency_overrides[get_extraction_provider] = lambda: MockSuccessProvider()
+
+    orig = make_searchable_pdf(["Bid End Date: 20-10-2026. Minimum average annual turnover of Rs. 50 Lakh."])
+    r1 = client.post(
+        "/api/analyze",
+        headers={"X-Forwarded-For": "203.0.113.10"},
+        files={"tender_pdf": ("orig.pdf", orig, "application/pdf")},
+        data={"company_profile": "{}"},
+    )
+    assert r1.status_code == 200
+
+    r2 = client.post(
+        "/api/analyze",
+        headers={"X-Forwarded-For": "203.0.113.10"},
+        files={"tender_pdf": ("orig.pdf", orig, "application/pdf")},
+        data={"company_profile": "{}"},
+    )
+    assert r2.status_code == 429

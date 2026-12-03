@@ -40,6 +40,7 @@ class SyntheticE2EProvider:
                     mandatory_status=MandatoryStatus.MANDATORY,
                     comparison_field=ComparisonField.MIN_ANNUAL_TURNOVER,
                     operator=ComparisonOperator.GTE,
+                    relevant_period="Last 3 FYs",
                     source_document=DocumentKind.ORIGINAL_TENDER,
                     page_number=1,
                     supporting_quote="Minimum average annual turnover of Rs. 40 Lakh over last 3 FYs.",
@@ -55,6 +56,7 @@ class SyntheticE2EProvider:
                     mandatory_status=MandatoryStatus.MANDATORY,
                     comparison_field=ComparisonField.MIN_YEARS_EXPERIENCE,
                     operator=ComparisonOperator.GTE,
+                    relevant_period="Last 3 FYs",
                     source_document=DocumentKind.ORIGINAL_TENDER,
                     page_number=2,
                     supporting_quote="Bidder must have 3 years of relevant supply experience.",
@@ -102,7 +104,11 @@ def test_end_to_end_synthetic_tender_workflow(client):
     profile = {
         "company_name": "Synthetic MSME Supplier",
         "supplier_role": "manufacturer",
-        "annual_turnover_by_fy": {"2024-25": 5000000},
+        "annual_turnover_by_fy": {
+            "2022-23": 4500000,
+            "2023-24": 5000000,
+            "2024-25": 5500000,
+        },
         "currency": "INR",
         "years_experience": 2,
         "gst_registered": True,

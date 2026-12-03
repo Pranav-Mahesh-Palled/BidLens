@@ -262,7 +262,7 @@ Answering the 7 product validation questions:
 
 1. Department of Expenditure, Ministry of Finance, GoI — *Procurement Manuals Index*: `https://doe.gov.in/en/manuals` (Accessed 2026-12-03).
 2. Department of Expenditure, Ministry of Finance, GoI — *Manual for Procurement of Goods, Second Edition, 2024*: `https://doe.gov.in/files/circulars_document/Manual_Goods_2024.pdf` (Foreword 22 July 2024; uploaded 16/08/2024; Sections 1.3, 1.11.2–1.11.4, 2.2, 4.6, 5.1.3, 5.1.5–5.1.6, 5.2.2–5.2.8, 6.1.1–6.1.2, 6.8.1, Annexures 1, 12, 28, 32, 33).
-3. Department of Expenditure, Ministry of Finance, GoI — *General Financial Rules (GFR) 2017 — Updated Compilation (updated up to 31.01.2026)*: `https://doe.gov.in/files/circulars_document/GFRupdatedupto31012026.pdf` (Rules 170, 171, 173 on pp. 42–43; cover page dated `31.01.2026`).
+3. Department of Expenditure, Ministry of Finance, GoI — *General Financial Rules (GFR) 2017 — Updated Compilation (updated up to 31.01.2026)*: `https://doe.gov.in/files/circulars_document/GFRupdatedupto31012026.pdf` (Rules 170, 171, 173 on pp. 42–43; compilation cutoff `31.01.2026` — any DoE/PPD Office Memoranda issued after `31.01.2026` are not incorporated in this compilation and must be verified separately on `doe.gov.in`).
 4. Department of Expenditure — *Manual for Procurement of Goods Landing Page*: `https://doe.gov.in/en/manual-procurement-goods-second-edition-2024`.
 5. IIT Hyderabad Tenders Portal: `https://iith.ac.in/tenders/` — Original Bid `GEM/2026/B/8125646` (`GeM-Bidding-9995138 (1).pdf`, 07-10-2026) and Corrigendum `GEM/2026/B/8125646-C1` (`GeM-Bidding-Corr-9995138-1.pdf`, 14-10-2026).
 6. Existing BidLens docs: `docs/spec.md`, `docs/architecture.md`, `docs/research/simplefiletools-investigation.md`.

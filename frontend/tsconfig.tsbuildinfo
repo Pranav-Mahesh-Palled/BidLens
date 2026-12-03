@@ -1,0 +1,1 @@
+{"root":["./src/app.test.tsx","./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/companyprofileform.tsx","./src/components/resultsviews.tsx","./src/services/api.ts","./src/services/profilestorage.ts","./src/test/setup.ts","./src/types/bidlens.ts","./src/utils/demodata.ts"],"version":"5.9.3"}

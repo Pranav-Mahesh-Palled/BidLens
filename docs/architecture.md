@@ -1,7 +1,7 @@
 # Architecture — Tender Revision Impact & Readiness Workbench
 
-**Version:** 0.1 — draft  
-**Date:** 2 December 2026
+**Version:** 1.0 — Locked MVP Architecture  
+**Date:** 3 December 2026
 
 ## 1. Architectural approach
 
@@ -77,7 +77,8 @@ project-root/
 │
 ├── docs/
 │   ├── research/
-│   │   └── simplefiletools-investigation.md
+│   │   ├── simplefiletools-investigation.md
+│   │   └── india-goods-tender-domain.md
 │   ├── spec.md
 │   ├── architecture.md
 │   └── WORKLOG.md
@@ -98,7 +99,7 @@ The exact module boundaries may be simplified during implementation, but avoid c
 | PDF text | pypdf | Lightweight page-by-page text extraction; MVP intentionally excludes OCR |
 | AI SDK | Google GenAI Python SDK | Direct Gemini API integration |
 | Structured outputs | Pydantic | Runtime validation of AI response schemas |
-| AI model | Configurable via `GEMINI_MODEL` (selection pending) | Model ID not frozen; pending official availability, API access, quota, and structured-output validation during Phase 2/3 setup |
+| AI model | Configurable via `GEMINI_MODEL` (default `gemini-3.8-flash`) | `gemini-3.8-flash` verified in official Google AI docs (`ai.google.dev/gemini-api/docs/models`); live API call depends on runtime `GEMINI_API_KEY` |
 | Frontend hosting | Vercel | Static Vite deployment |
 | Backend hosting | Render | Straightforward FastAPI web service deployment |
 | Persistence | Browser localStorage only | No database needed for a single-user, stateless MVP |
@@ -112,10 +113,10 @@ The exact module boundaries may be simplified during implementation, but avoid c
 4. Build page-labelled source text; do not concatenate away page boundaries.
 5. Send the original tender text and, if supplied, the amendment text to Gemini for schema-constrained extraction.
 6. Validate model output with Pydantic.
-7. Verify page numbers exist and evidence quotations appear in the corresponding extracted page after conservative whitespace normalisation.
-8. Mark failed quotation checks `unverified`; never silently accept them as verified.
-9. Link amendment items to original requirements only where the returned source evidence and mapping are defensible; otherwise use `ambiguous`.
-10. Run deterministic company-profile comparisons.
+7. Verify page numbers exist, evidence quotations appear in the corresponding extracted page after safe whitespace normalization, and numeric values/units agree with the supporting quotation.
+8. Mark failed quotation or numeric checks `quote_verified = false` / `manual_review_required = true`; never silently accept them as verified.
+9. Link amendment items to original requirements only where the returned source evidence and mapping are defensible (including delta `Previous Clause -> Amendment Clause` pairs); otherwise classify as `AMBIGUOUS` with `manual_review_required = true`.
+10. Run deterministic company-profile comparisons yielding only `MEETS_DECLARED_PROFILE`, `POTENTIAL_GAP`, `INFORMATION_MISSING`, or `MANUAL_REVIEW_REQUIRED`.
 11. Return the result and discard temporary document data in a `finally` cleanup path.
 
 ## 6. Design constraints

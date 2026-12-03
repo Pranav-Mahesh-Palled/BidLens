@@ -1,11 +1,10 @@
 # Project Specification — Tender Revision Impact & Readiness Workbench
 
-**Working title:** Tender Revision Impact & Readiness Workbench  
-**Public product name:** To be finalised after a naming check  
-**Version:** 0.1 — draft for review  
-**Prepared:** 2 December 2026  
+**Working title:** BidLens — Tender Revision Impact & Readiness Workbench  
+**Version:** 1.0 — Locked MVP Specification  
+**Prepared:** 3 December 2026  
 **Submission deadline:** 6 December 2026, 11:59 PM IST  
-**Status:** Product scope draft; implementation not authorised yet
+**Status:** Approved for Phase 3 MVP Implementation
 
 ---
 
@@ -65,54 +64,50 @@ The product focuses on one bounded task: show what the tender currently appears 
 - Analyse only explicitly stated changes. Do not infer deletions from omitted clauses.
 
 ### FR-03 — Company profile
-Collect optional, self-declared fields:
-- Business name (optional).
-- Years of relevant experience.
-- Average annual turnover in INR.
-- Number of similar completed projects.
-- Certifications (free-text list).
-- Available tender documents (checklist/free-text list).
-- MSME/Udyam or startup status (self-declared metadata only; no automatic exemption logic).
-
-The profile is saved in the browser's local storage. It is not stored in the backend database because the MVP has no database.
+Collect optional, self-declared fields persisted in browser `localStorage` (never store `GEMINI_API_KEY` or credentials):
+- **Company:** `company_name`, `supplier_role` (`manufacturer` | `trader` | `distributor` | `authorized_reseller` | `other`), `business_type`, `product_categories`.
+- **Financial:** `annual_turnover_by_fy` (financial year -> amount), `currency` (`INR` initially), `years_experience`.
+- **Registrations & Readiness:** `gst_registered`, `udyam_registered`, `udyam_category` (`micro` | `small` | `medium` | `not_applicable`), `dpiit_startup`, `other_registrations`, `certifications`, `available_documents`.
+- **Evidence & Declaration:** `self_declared_fields` / self-declaration acknowledgement; the UI must never claim independent verification of certificates.
 
 ### FR-04 — Requirement extraction
 Extract, where present:
 - Tender title/reference and buyer/authority.
-- Submission deadline and important dates.
-- EMD/bid security and tender fee.
-- Turnover/financial criteria.
-- Experience and similar-work criteria.
-- Certifications and technical criteria.
-- Required forms and supporting documents.
-- Other material conditions that need human review.
+- Submission deadline and important dates (distinguishing corrigendum-related extensions from competition-based auto-extensions).
+- EMD/bid security, performance security, and tender fee.
+- Turnover/financial criteria, experience/similar-work criteria, technical criteria, required forms/documents, and other material conditions.
 
-Each extracted requirement must contain a category, concise normalized description, mandatory/uncertain status, source document, page number and exact supporting quotation.
+Each extracted requirement must contain: `category`, `description`, `threshold_or_condition`, `numeric_value`, `currency`, `unit`, `relevant_period`, `mandatory_status`, `source_document`, `page_number`, `supporting_quote`, `confidence`, and `manual_review_required`.
 
-### FR-05 — Amendment impact analysis
-When an amendment is supplied:
-- Extract amendment instructions and their source quotations.
-- Link an amendment to an original requirement only when the evidence supports the relationship.
-- Classify a change as `added`, `modified`, `clarification`, `deadline_changed`, or `ambiguous`.
-- Show old wording/value and new wording/value when both can be established.
-- Show the original and amendment source references.
-- Mark uncertain mappings for manual review.
+**Critical Evidence Validation (Backend):**
+1. The cited `page_number` exists in the extracted document.
+2. `supporting_quote` can be located in the extracted text of that page (with safe whitespace normalization).
+3. `numeric_value` and `unit` agree with `supporting_quote` when numeric values are present.
+4. Missing or unverifiable evidence sets `quote_verified = false` and forces `manual_review_required = true`.
 
-### FR-06 — Company profile comparison
-Apply deterministic comparisons only to supported structured fields:
-- Minimum years of experience.
-- Minimum average annual turnover.
-- Minimum number/value of similar projects where the tender expresses a clearly parseable threshold.
-- Required certifications.
-- Required documents.
+### FR-05 — Corrigendum impact engine
+When an amendment/corrigendum PDF (delta-style or full revised tender) is supplied:
+- Supported classifications: `ADDED`, `MODIFIED`, `REMOVED`, `CLARIFICATION`, `DEADLINE_CHANGED`, `SECURITY_CHANGED`, `TECHNICAL_CHANGED`, `EXPERIENCE_CHANGED`, `AMBIGUOUS`.
+- For every change, show: `original_quote`, `amended_quote`, `source_document` & `page_number` (original & amendment where available), `change_type`, `explanation`, `potential_impact`, `confidence`, and `manual_review_required`.
+- A `CLARIFICATION` is not automatically treated as a substantive requirement change.
+- When a delta PDF explicitly pairs `Previous Clause` and `Amendment Clause`, use both as evidence.
+- When documents conflict or the relationship cannot be established, classify as `AMBIGUOUS` with `manual_review_required = true`. Never fabricate comparisons or infer deletions from mere omission.
 
-Allowed result states:
-- `meets_declared_profile`
-- `potential_gap`
-- `unknown`
-- `manual_review`
+### FR-06 — Readiness assessment
+Apply deterministic backend logic wherever comparisons are objectively possible (e.g., explicit minimum turnover vs. declared turnover, required experience duration vs. declared experience, compatible numerical thresholds, presence/absence of declared profile information).
 
-The application must not display a definitive `eligible` or `ineligible` verdict. It must not automatically apply MSME/startup exemptions or interpret complex legal exceptions.
+Allowed result states (informational only — never legal eligibility verdicts):
+- `MEETS_DECLARED_PROFILE`
+- `POTENTIAL_GAP`
+- `INFORMATION_MISSING`
+- `MANUAL_REVIEW_REQUIRED`
+
+The application must **never** automatically decide:
+- Whether an MSE exemption legally applies (noting that MSE benefits exclude traders, distributors, sole agents, and works contracts, and Udyam registration alone does not establish EMD exemption).
+- Whether a Startup receives a particular relaxation.
+- Whether a product satisfies complex technical specifications.
+- Whether a manufacturer authorization (MAF) is genuine.
+- Whether a bidder is legally eligible under an ambiguous clause, or apply unstated universal thresholds (e.g., illustrative 40–80% PQC figures or inconsistent ₹25L/₹50L performance security text).
 
 ### FR-07 — Evidence and report
 - Display requirements and amendment changes with document name, page number and quotation.
@@ -139,7 +134,7 @@ The application must not display a definitive `eligible` or `ineligible` verdict
 ## 8. AI functionality
 
 ### Model
-Use the Google GenAI Python SDK with a configurable Gemini model (via `GEMINI_MODEL`). Initial candidate `gemini-3.8-flash` is unverified; final model selection is pending official availability, API access, quota, and structured-output validation during Phase 2/3 setup.
+Use the Google GenAI Python SDK (`google-genai`) with a configurable Gemini model (`GEMINI_MODEL`, default candidate `gemini-3.8-flash` — verified against official `ai.google.dev/gemini-api/docs/models`; live API invocation requires `GEMINI_API_KEY` at runtime).
 
 ### AI responsibilities
 - Extract structured tender requirements from page-labelled text.
@@ -167,14 +162,21 @@ Use the Google GenAI Python SDK with a configurable Gemini model (via `GEMINI_MO
 ## 9. Data model (logical)
 
 ### `CompanyProfile`
-- `business_name: str | null`
-- `years_experience: decimal | null`
-- `average_annual_turnover_inr: decimal | null`
-- `similar_project_count: int | null`
+- `company_name: str | null`
+- `supplier_role: manufacturer | trader | distributor | authorized_reseller | other`
+- `business_type: str | null`
+- `product_categories: list[str]`
+- `annual_turnover_by_fy: dict[str, float]` (e.g., `{"2024-25": 15000000}`)
+- `currency: str` (default `"INR"`)
+- `years_experience: float | null`
+- `gst_registered: bool | null`
+- `udyam_registered: bool | null`
+- `udyam_category: micro | small | medium | not_applicable`
+- `dpiit_startup: bool | null`
+- `other_registrations: list[str]`
 - `certifications: list[str]`
 - `available_documents: list[str]`
-- `msme_status: str | null`
-- `startup_status: str | null`
+- `self_declared_notes: str | null`
 
 ### `SourceEvidence`
 - `document_kind: original_tender | amendment`
@@ -182,34 +184,45 @@ Use the Google GenAI Python SDK with a configurable Gemini model (via `GEMINI_MO
 - `page_number: int`
 - `quote: str`
 - `quote_verified: bool`
+- `numeric_verified: bool`
 
 ### `TenderRequirement`
 - `requirement_id: str`
 - `category: str`
 - `description: str`
-- `mandatory: bool | unknown`
+- `threshold_or_condition: str | null`
+- `numeric_value: float | null`
+- `currency: str | null`
+- `unit: str | null`
+- `relevant_period: str | null`
+- `mandatory_status: mandatory | conditional | uncertain`
 - `comparison_field: enum | null`
 - `operator: gte | gt | eq | contains | date | manual_review | null`
-- `expected_value: str | number | null`
 - `evidence: SourceEvidence`
-- `review_status: verified | unverified | manual_review`
+- `confidence: float`
+- `manual_review_required: bool`
+- `review_reason: str | null`
 
 ### `AmendmentChange`
 - `change_id: str`
-- `change_type: added | modified | clarification | deadline_changed | ambiguous`
+- `change_type: ADDED | MODIFIED | REMOVED | CLARIFICATION | DEADLINE_CHANGED | SECURITY_CHANGED | TECHNICAL_CHANGED | EXPERIENCE_CHANGED | AMBIGUOUS`
 - `summary: str`
 - `linked_requirement_id: str | null`
-- `old_value_or_text: str | null`
-- `new_value_or_text: str | null`
+- `original_quote: str | null`
+- `amended_quote: str | null`
 - `original_evidence: SourceEvidence | null`
 - `amendment_evidence: SourceEvidence`
-- `review_status: verified | manual_review`
+- `explanation: str`
+- `potential_impact: str`
+- `confidence: float`
+- `manual_review_required: bool`
 
 ### `ProfileComparison`
 - `requirement_id: str`
-- `status: meets_declared_profile | potential_gap | unknown | manual_review`
+- `status: MEETS_DECLARED_PROFILE | POTENTIAL_GAP | INFORMATION_MISSING | MANUAL_REVIEW_REQUIRED`
 - `explanation: str`
 - `profile_field_used: str | null`
+- `conditions_to_verify: list[str]`
 
 ## 10. API contract
 

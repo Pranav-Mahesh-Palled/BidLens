@@ -61,3 +61,9 @@
   - Updated `docs/WORKLOG.md`
 - **Validation:** Verified all cited URLs, publication dates, page/section numbers, and real-world tender clauses directly against fetched files; reviewed `git diff` and scanned for secrets prior to commit.
 - **Commit & Push:** Recorded on `main` (`docs(research): document Indian tender and corrigendum workflows`) and pushed to `https://github.com/Pranav-Mahesh-Palled/BidLens`.
+
+## 2026-12-03 — Pre-Implementation Review & Locked MVP Specification
+
+- **Scope:** Applied primary-source GFR 2017 (`updated up to 31.01.2026`) and 2024 Goods Manual corrections to `docs/research/india-goods-tender-domain.md`; locked `docs/spec.md` and `docs/architecture.md` for MVP implementation; verified `gemini-3.8-flash` on `https://ai.google.dev/gemini-api/docs/models`.
+- **Files Changed:** `docs/research/india-goods-tender-domain.md`, `docs/spec.md`, `docs/architecture.md`, `docs/WORKLOG.md`.
+- **Commit & Push:** Recorded on `main` (`docs: finalize BidLens MVP specification`) and pushed to `origin/main`.

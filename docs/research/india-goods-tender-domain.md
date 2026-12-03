@@ -82,11 +82,7 @@ On the Government e-Marketplace (GeM), tenders follow a standardized bilingual (
 All citations below are from `Manual_Goods_2024.pdf`:
 
 1. **Pre-Qualification Criteria (PQC) — Experience & Financial Capacity (Section 4.6.1–4.6.4, p. 96; Annexure 12, pp. 264–266):**
-   - Regular manufacturing/supply of similar goods for at least the **last 3 financial years**.
-   - Supplied a qualifying quantity (typically **40%–80%** of tender quantity, depending on risk/volume) in at least **1 of the last 5 financial years**.
-   - Required annual manufacturing/production capacity.
-   - Average Annual Turnover over the **last 3 financial years** (typically **40%–80%** of estimated cost, CA-certified).
-   - Non-negative net worth and net worth not eroded by **>30%** over the last 3 years.
+   - **Illustrative PQC parameters only (not universal eligibility rules):** Annexure 12 provides *illustrative* norms (e.g., regular manufacturing/supply for the last 3 financial years, 40%–80% qualifying quantity in 1 of the last 5 FYs, and 40%–80% average annual turnover over the last 3 FYs, CA-certified, with non-negative net worth not eroded >30%). Actual procuring entities set tender-specific PQC thresholds in Section VIII / ATC, which always govern.
 2. **MSE Purchase Preference & Relaxations (Section 1.11.2, pp. 17–19; Annexure 32, pp. 309–313):**
    - Valid **Udyam Registration Certificate (URC)** required (replaced Udyog Aadhaar Memorandum w.e.f. `01.07.2020`).
    - 25% annual procurement target (4% SC/ST, 3% women-owned MSEs); **L1+15%** price preference band for up to **25%** quantity.
@@ -104,13 +100,13 @@ All citations below are from `Manual_Goods_2024.pdf`:
    - For non-COTS goods quoted by authorized agents/resellers, a **Manufacturer's Authorisation Form (MAF)** and OEM warranty commitment are required. Large/capital equipment tenders commonly require a **tender-specific MAF**.
 6. **Technical Specifications (Section 2.2, pp. 48–51):**
    - **BIS / Indian Standards** are preferred; citing foreign standards requires written justification and Competent Authority / Secretary approval (OM `12.05.2020`). Metric units, BEE star ratings, and Ecomark Rules 2023 apply where relevant.
-7. **Earnest Money Deposit (EMD) / Bid Security (Section 6.1.1, pp. 135–136; Rule 170 GFR 2017):**
-   - Typically **2%–5%** of estimated tender value; valid **45 days beyond final bid validity**.
-   - Accepted modes: Insurance Surety Bond, Account Payee DD, Banker's Cheque, Bank Guarantee / **e-BG (NeSL)**, or online payment.
-   - Alternatively, a **Bid Securing Declaration (BSD)** may be used instead of monetary EMD; MSEs, Startups, and registered suppliers are generally exempt.
-8. **Performance Security (Section 6.1.2, pp. 136–137; Rule 171 GFR 2017):**
-   - **3%–5%** of contract value (OM `01.01.2024`); not required for tenders up to **₹50 lakh** *(note: DoE Manual printed p. 136 contains a literal text typo reading "Rupees 50 (twenty-five) lakh")*.
-   - Must be furnished within **14–28 days** of Letter of Award (LoA) and remain valid **60 days beyond all contractual obligations including warranty**.
+7. **Earnest Money Deposit (EMD) / Bid Security (Section 6.1.1, pp. 135–136; GFR 2017 Rule 170, updated up to 31.01.2026, p. 42):**
+   - Ordinarily **2%–5%** of estimated tender value; normally valid **45 days beyond final bid validity**.
+   - Accepted modes: Insurance Surety Bonds, Account Payee DD, Fixed Deposit Receipt, Banker's Cheque, Bank Guarantee / **e-BG**, or online payment; or a **Bid Securing Declaration (BSD)** under Rule 170(iii).
+   - **Exemption caveats:** While GFR Rule 170(i) references MSEs (per MSME Procurement Policy), CPO/Ministry-registered units, and DPIIT Startups, **Udyam registration alone does not establish EMD exemption**—the applicable MSE policy (excluding traders, distributors, sole agents, and works contracts), supplier category, applicable GFR rules, and the **actual tender terms** must all be checked.
+8. **Performance Security (Section 6.1.2, pp. 136–137; GFR 2017 Rule 171, updated up to 31.01.2026, pp. 42–43):**
+   - **3%–5%** of contract value for goods/services (vs. 3%–10% for works, GFR Rule 171(i) p. 42); valid **60 days beyond completion of all contractual obligations including warranty** (Rule 171(ii), p. 43).
+   - *Manual wording anomaly:* `Manual_Goods_2024.pdf` printed p. 136 contains inconsistent wording (*"Rupees 50 (twenty-five) lakh"*). Do **not** hard-code either ₹25 lakh or ₹50 lakh as a universal threshold; rely on the uploaded tender's explicit clause.
 9. **Statutory Registrations & Portal Credentials (Section 6.8.1, pp. 150–152; Section 3.6.10(g)(iii), p. 66; Section 7.7.1–5, p. 179):**
    - **15-digit GSTIN**, **HSN code**, **PAN**, **Class III Digital Signature Certificate (DSC)** for e-procurement portals, and **GeM Seller ID** (mandatory before LoA).
 
@@ -121,8 +117,8 @@ All citations below are from `Manual_Goods_2024.pdf`:
 Per **Section 5.1.5, 5.1.6, 5.2.3, and 5.2.4 (pp. 124, 126–127)** of `Manual_Goods_2024.pdf` and **Rule 173(iii) of GFR 2017**:
 
 - **Triggers:** Corrigenda are issued either *suo-moto* by the buyer or in response to **pre-bid conference** / written bidder clarifications (pre-bid conferences typically occur **15–21 days** after tender issue; minutes must be published within **7 days**; bidder queries are due `>= 7 days` before deadline and replies `>= 5 days` before bid opening).
-- **Mandatory Timeline Extension Rule (Section 5.1.5, p. 124):** If a corrigendum modifies a requirement significantly or is issued with insufficient remaining time for bidders to revise their bids, the submission deadline **must be extended by not less than 3 days**, with corresponding extensions to **bid validity** and **EMD validity**.
-- **Automatic Portal Extension (Section 5.1.6(2), p. 124 & GeM Bid p. 2):** If the number of bids received at opening is below the minimum threshold (e.g., 3 on GeM), e-Procurement/GeM portals trigger a one-time automatic extension (typically `>= 7 days`).
+- **Corrigendum-Related Deadline Extensions (Section 5.1.5, p. 124; GFR 2017 Rule 173):** Issued *suo-moto* or after pre-bid clarification; if a modification changes requirements significantly or leaves insufficient preparation time, the submission deadline **must be extended by not less than 3 days**, with corresponding extensions to bid validity and EMD validity.
+- **Automatic Extensions Due to Insufficient Competition (Section 5.1.6(2), p. 124 & GeM Bid p. 2):** Distinct from corrigendum-triggered extensions—if the number of bids received at opening is below the minimum threshold (e.g., 3 on GeM), e-Procurement/GeM portals trigger a one-time automatic extension (typically `>= 7 days`) solely to widen competition.
 - **Document Form in Practice:**
   1. **Delta / Clause-Replacement Corrigendum (most common on GeM & CPPP):** A short PDF (1–5 pages) listing *"Previous Clause"* vs. *"Amendment Clause"* or *"For ... Read ..."* and stating *"All other terms and conditions remain unchanged."*
   2. **Pre-Bid Clarification / Minutes Sheet:** A Q&A table where some answers merely clarify existing text while others quietly alter a specification or eligibility rule.
@@ -266,9 +262,10 @@ Answering the 7 product validation questions:
 
 1. Department of Expenditure, Ministry of Finance, GoI — *Procurement Manuals Index*: `https://doe.gov.in/en/manuals` (Accessed 2026-12-03).
 2. Department of Expenditure, Ministry of Finance, GoI — *Manual for Procurement of Goods, Second Edition, 2024*: `https://doe.gov.in/files/circulars_document/Manual_Goods_2024.pdf` (Foreword 22 July 2024; uploaded 16/08/2024; Sections 1.3, 1.11.2–1.11.4, 2.2, 4.6, 5.1.3, 5.1.5–5.1.6, 5.2.2–5.2.8, 6.1.1–6.1.2, 6.8.1, Annexures 1, 12, 28, 32, 33).
-3. Department of Expenditure — *Manual for Procurement of Goods Landing Page*: `https://doe.gov.in/en/manual-procurement-goods-second-edition-2024`.
-4. IIT Hyderabad Tenders Portal: `https://iith.ac.in/tenders/` — Original Bid `GEM/2026/B/8125646` (`GeM-Bidding-9995138 (1).pdf`, 07-10-2026) and Corrigendum `GEM/2026/B/8125646-C1` (`GeM-Bidding-Corr-9995138-1.pdf`, 14-10-2026).
-5. Existing BidLens docs: `docs/spec.md`, `docs/architecture.md`, `docs/research/simplefiletools-investigation.md`.
+3. Department of Expenditure, Ministry of Finance, GoI — *General Financial Rules (GFR) 2017 — Updated Compilation (updated up to 31.01.2026)*: `https://doe.gov.in/files/circulars_document/GFRupdatedupto31012026.pdf` (Rules 170, 171, 173 on pp. 42–43; cover page dated `31.01.2026`).
+4. Department of Expenditure — *Manual for Procurement of Goods Landing Page*: `https://doe.gov.in/en/manual-procurement-goods-second-edition-2024`.
+5. IIT Hyderabad Tenders Portal: `https://iith.ac.in/tenders/` — Original Bid `GEM/2026/B/8125646` (`GeM-Bidding-9995138 (1).pdf`, 07-10-2026) and Corrigendum `GEM/2026/B/8125646-C1` (`GeM-Bidding-Corr-9995138-1.pdf`, 14-10-2026).
+6. Existing BidLens docs: `docs/spec.md`, `docs/architecture.md`, `docs/research/simplefiletools-investigation.md`.
 
 ---
 

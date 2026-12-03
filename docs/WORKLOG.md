@@ -140,3 +140,13 @@
 - **Files Changed:** `backend/app/services/gemini_client.py` (explicit 503 message), `backend/tests/test_gemini_client.py` (5 error/timeout/malformed tests), `docs/research/live-gemini-validation.md`, `docs/WORKLOG.md`.
 - **Test Results:** Backend `40 passed in 1.31s`; Frontend `4 passed in 1.84s`; `vite build` succeeded (`460ms`).
 - **Commit & Push:** `test(ai): validate live Gemini tender analysis` pushed to `origin/main`.
+
+## 2026-12-03 — Phase 6: Evidence Reliability, PDF Normalization & Extraction Benchmark
+
+- **Model Config:** Updated default `GEMINI_MODEL` to `gemini-3.5-flash-lite` (verified live; preserves env override and fails explicitly on `503` without silent switching).
+- **PDF Benchmark:** Benchmarked `pypdf` vs `pdfplumber` vs `PyMuPDF` on IIT Hyderabad `GEM/2026/B/8125646` + `C1`; retained `pypdf` (BSD-3-Clause, no new dependencies) and added separate `normalized_pages` with conservative NFC/whitespace/soft-hyphen normalization.
+- **Evidence & Attribution:** Added `NumericVerificationStatus` (`VERIFIED`, `FAILED`, `NOT_APPLICABLE`, `MANUAL_REVIEW_REQUIRED`), prefix `(%)` support, and `original_clause_source` / `reproduced_in_amendment` attribution.
+- **Live Benchmark Results (`gemini-3.5-flash-lite`):**
+  - Improved extracted-text pipeline (`4.485s`): **6/6 (100%)** quote-verified, **2/4** numeric-verified (`2` `NOT_APPLICABLE`), `66.7%` recall (`6/9`), `100%` precision, `CHG-01` attributed to `amendment` (`reproduced_in_amendment=true`).
+  - Optional Native PDF Files API experiment (`12.918s`, remote files deleted in `finally`): **9/9 (100%)** recall, **7/9 (77.8%)** quote-verified, kept experimental only.
+- **Files Changed:** `backend/app/core/config.py`, `backend/app/services/pdf_extraction.py`, `backend/app/schemas/tender.py`, `backend/app/services/evidence_verification.py`, `backend/app/services/gemini_client.py`, `backend/app/api/routes.py`, `backend/.env.example`, `.env.example`, `render.yaml`, `README.md`, `backend/tests/test_pdf_and_evidence.py`, `docs/research/evidence-reliability-improvements.md`, `docs/WORKLOG.md`.

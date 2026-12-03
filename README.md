@@ -9,7 +9,7 @@
 ## Key Capabilities
 
 - **Searchable PDF Ingestion (`pypdf`):** Accepts an original tender PDF and an optional corrigendum/amendment PDF (delta-style or revised), validating PDF signatures, size/page caps, and selectable text layers (no OCR in MVP).
-- **Structured AI Extraction (`google-genai` + Pydantic):** Extracts categorized requirements and corrigendum changes with `gemini-3.8-flash` (configurable via `GEMINI_MODEL`).
+- **Structured AI Extraction (`google-genai` + Pydantic):** Extracts categorized requirements and corrigendum changes with `gemini-3.5-flash-lite` (configurable via `GEMINI_MODEL`).
 - **4-Part Backend Evidence Verification:** Verifies that every cited page exists, the supporting quotation appears on that page (with safe whitespace normalization), and numeric values/units match the quotation. Missing or unverifiable evidence forces `manual_review_required = true`.
 - **9-Classification Corrigendum Change Ledger:** `ADDED`, `MODIFIED`, `REMOVED`, `CLARIFICATION`, `DEADLINE_CHANGED`, `SECURITY_CHANGED`, `TECHNICAL_CHANGED`, `EXPERIENCE_CHANGED`, and `AMBIGUOUS`.
 - **Deterministic Readiness Assessment:** Compares numeric/boolean criteria against a self-declared Company Profile (`localStorage` only) using four non-legal statuses: `MEETS_DECLARED_PROFILE`, `POTENTIAL_GAP`, `INFORMATION_MISSING`, and `MANUAL_REVIEW_REQUIRED` (never auto-deciding MSE/Startup exemptions, technical specs, or MAF authenticity).

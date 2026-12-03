@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_version: str = "1.0.0"
     app_env: str = "development"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     frontend_origin: str = "http://localhost:5173"
     max_upload_mb: int = 15
     max_combined_upload_mb: int = 25

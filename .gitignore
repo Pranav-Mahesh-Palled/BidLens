@@ -1,0 +1,33 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*secret*.json
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+.vite/
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Browser profiles and temporary artifacts
+.tmp-browser-profile/
+browser-profile/
+playwright-report/
+test-results/
+*.tmp
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db

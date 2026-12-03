@@ -19,5 +19,26 @@
   - Cross-checked all evidence IDs against saved REA step output logs.
   - Verified `docs/research/simplefiletools-investigation.md` readability and completeness against all 10 required research sections.
   - Verified `git diff` / staged file list for secrets, credentials, and unrelated files.
-- **Commit Hash:** Recorded in this checkpoint commit on `main` (see `git log -1`).
-- **Push Status:** No Git remote configured; local commit preserved on `main`.
+- **Commit Hash:** `96f854c88c97133266d24dd034fc520f919bb93a` (initial research checkpoint on `main`).
+- **Push Status:** Local commit created; superseded by documentation alignment commit below.
+
+## 2026-12-03 — Phase 1 Completion: Documentation Alignment & GitHub Publication
+
+- **Date:** 2026-12-03
+- **Changes Made:**
+  - Updated `docs/spec.md` Section 8, Section 16, Section 18, and Section 20 to mark the SimpleFileTools REA investigation completed, reference `docs/research/simplefiletools-investigation.md`, document the `POST /api/v1/compare` `net::ERR_CONNECTION_TIMED_OUT` limitation, distinguish directly observed behaviour from unverified features, and mark Gemini model selection as pending live validation.
+  - Updated `docs/architecture.md` Section 3, Section 4, and Section 10 to align documentation paths, reference `docs/research/simplefiletools-investigation.md`, mark Phase 1 REA and initial checkpoint deliverables completed, and keep Gemini model selection unpinned pending official availability/quota/structured-output checks.
+  - Added `.gitignore` excluding `.env*`, credentials, `node_modules/`, Python caches/venvs, and temporary browser profiles/artifacts.
+  - Created public GitHub repository `Pranav-Mahesh-Palled/BidLens` and configured `origin`.
+- **Files Added or Modified:**
+  - `docs/spec.md`
+  - `docs/architecture.md`
+  - `docs/WORKLOG.md`
+  - `.gitignore`
+- **Validation Performed:**
+  - Reviewed `git status`, `git diff`, and `.gitignore` exclusions.
+  - Verified no secrets, API keys, or credentials are staged.
+  - Confirmed `96f854c` research checkpoint is preserved.
+- **Commit Hash:** Recorded in this alignment commit on `main` (see `git log -1`).
+- **GitHub Repository URL:** `https://github.com/Pranav-Mahesh-Palled/BidLens`
+- **Push Status:** Pushed `main` to `origin` and verified remotely.

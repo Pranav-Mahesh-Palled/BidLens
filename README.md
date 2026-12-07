@@ -10,7 +10,7 @@
 
 - **Live Application:** https://bid-lens-cy25w44sn-nxt-wave-academy.vercel.app/
 - **Demonstration Video (GitHub):** [BidLens-Demonstration.mp4](https://github.com/Pranav-Mahesh-Palled/BidLens/blob/main/docs/demo/BidLens-Demonstration.mp4)
-- **Google Drive Demonstration:** TODO — add the public Google Drive sharing URL once available.
+- **Google Drive Demonstration:** https://drive.google.com/file/d/1p_HLGHi55R3juKLTHASIJbg_jSRk6zFp/view?usp=sharing
 
 End-to-end walkthrough of BidLens on the live deployment: uploading an Indian government tender PDF and corrigendum, configuring a supplier profile, running evidence-verified Gemini extraction, inspecting the requirements, corrigendum change ledger, readiness assessment, and evidence audit, and exporting the downloadable Markdown readiness report.
 

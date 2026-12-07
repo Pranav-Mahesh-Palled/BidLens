@@ -212,3 +212,12 @@
   - Added `## BidLens Live Demo` to `README.md` with the live Vercel URL, GitHub-hosted video link (`docs/demo/BidLens-Demonstration.mp4`), walkthrough summary, and a `TODO` placeholder for the Google Drive sharing URL.
 - **Files Changed:** `README.md`, `docs/WORKLOG.md`, `docs/demo/BidLens-Demonstration.mp4` (unrelated `Video Demonstration/` and `docs/Testing Documents/` preserved untouched).
 - **Commit & Push:** `docs: publish BidLens demonstration video` pushed to `origin/main`.
+
+## 2026-12-07 — Google Drive Demonstration Link Update
+
+- **Updated `README.md` (`## BidLens Live Demo`):** Replaced the `TODO` placeholder with the public Google Drive demonstration video link while preserving the Live Application and GitHub-hosted video links:
+  - **Live Application:** `https://bid-lens-cy25w44sn-nxt-wave-academy.vercel.app/`
+  - **Demonstration Video (GitHub):** `https://github.com/Pranav-Mahesh-Palled/BidLens/blob/main/docs/demo/BidLens-Demonstration.mp4`
+  - **Google Drive Demonstration:** `https://drive.google.com/file/d/1p_HLGHi55R3juKLTHASIJbg_jSRk6zFp/view?usp=sharing`
+- **Files Changed:** `README.md`, `docs/WORKLOG.md` (no application code modified; unrelated `Video Demonstration/` and `docs/Testing Documents/` preserved untouched).
+- **Commit & Push:** `docs: add Google Drive demonstration link` pushed to `origin/main`.

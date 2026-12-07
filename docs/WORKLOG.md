@@ -180,3 +180,11 @@
 - **Updated `render.yaml`:** Added `plan: free` under `bidlens-api` while preserving `rootDir: backend`, build/start commands, `/api/health`, and all environment variables (no paid-only features). Validated YAML structure with `yaml.safe_load`.
 - **Updated `README.md`:** Documented Render Free instance spin-down behaviour (15 min inactivity, ~1 min cold-start wake-up, intended for testing/hobby projects).
 - **Validation:** Backend `pytest -v` (`42 passed`), inspected complete `git diff`, committed `chore(render): explicitly select free backend instance`, and pushed to `origin/main`.
+
+## 2026-12-07 — Gemini 503 & `gemini-4-hydrogen` Availability Investigation
+
+- **Production Health:** `GET https://bidlens-api-4cpj.onrender.com/api/health` returned HTTP `200` (`configured_model: "gemini-3.5-flash-lite"`, `gemini_configured: true`). Render dashboard logs could not be inspected (`render` CLI absent, Chrome `DevToolsActivePort` unavailable).
+- **`gemini-4-hydrogen` Live Test (`2026-12-07T15:13:27Z`):** `https://ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen` returned HTTP `200`, but live `generate_content` with `google-genai==3.7.0` returned **`503 UNAVAILABLE`** after `8.282s`. Single-page extraction test skipped per protocol.
+- **Retry Findings:** `genai.Client()` defaults to `retry_options=None` (`stop_after_attempt(1)` — no retries), and SDK `HttpRetryOptions` does not honor `Retry-After`. Recommended bounded 3-attempt exponential backoff with jitter + `Retry-After` for `503` without silent model switching.
+- **Recommendation:** Keep production `GEMINI_MODEL=gemini-3.5-flash-lite`; do not switch to `gemini-4-hydrogen`.
+- **Files Changed:** `docs/research/gemini-availability-investigation.md`, `docs/WORKLOG.md` (no source/model config modified).

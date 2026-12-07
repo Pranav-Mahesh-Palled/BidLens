@@ -6,6 +6,16 @@
 
 ---
 
+## BidLens Live Demo
+
+- **Live Application:** https://bid-lens-cy25w44sn-nxt-wave-academy.vercel.app/
+- **Demonstration Video (GitHub):** [BidLens-Demonstration.mp4](https://github.com/Pranav-Mahesh-Palled/BidLens/blob/main/docs/demo/BidLens-Demonstration.mp4)
+- **Google Drive Demonstration:** TODO — add the public Google Drive sharing URL once available.
+
+End-to-end walkthrough of BidLens on the live deployment: uploading an Indian government tender PDF and corrigendum, configuring a supplier profile, running evidence-verified Gemini extraction, inspecting the requirements, corrigendum change ledger, readiness assessment, and evidence audit, and exporting the downloadable Markdown readiness report.
+
+---
+
 ## Key Capabilities
 
 - **Searchable PDF Ingestion (`pypdf`):** Accepts an original tender PDF and an optional corrigendum/amendment PDF (delta-style or revised), validating PDF signatures, size/page caps, and selectable text layers (no OCR in MVP).

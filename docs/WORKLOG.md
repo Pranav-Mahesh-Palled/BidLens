@@ -200,3 +200,15 @@
   - Added 11+ deterministic retry/backoff/Retry-After/cancellation/timeout tests in `backend/tests/test_gemini_client.py` using injected `sleep_fn` and `jitter_fn`.
   - Backend: `50 passed in 1.50s` (`pytest -v`); Frontend: `4 passed in 2.93s` (`vitest run`); `vite build` succeeded (`663ms`).
 - **Commit & Push:** `fix(ai): add bounded retries for transient Gemini failures` pushed to `origin/main` (unrelated `docs/Testing Documents/` preserved untouched).
+
+## 2026-12-07 — Public Demonstration Video Cleanup & Publication
+
+- **Source Video (Preserved Unchanged):** `Video Demonstration/BidLens ScreenCast.mp4` (`24,588,922` bytes, `505.63s`, `1918x1020`, `30 fps`, SHA-256 `F8E2E1A4C43546453E132012C2305B6564CDF816A5136A86AA66395B9F98DFE5`).
+- **Sanitized Public Video (`docs/demo/BidLens-Demonstration.mp4`):**
+  - Removed the `07:00–07:06` (`420s–426s`) segment where `backend/.env` (`GEMINI_API_KEY`) was briefly visible in the IDE window, and joined the remaining segments cleanly with `ffmpeg` (`libx264` CRF 23, `aac` 128 kbps, `+faststart`).
+  - Verified splice transition frames (`00:06:59`–`00:07:02`) confirm zero exposed credentials.
+  - **Published Specs:** `499.633333s` (`08:19.63`), `1918x1020`, `30 fps`, `h264` + `aac` (`48000 Hz`, stereo), `29,731,786` bytes (`28.35 MiB`), SHA-256 `474A196744EB3846AFE3F37BF701B27C5F7260B775BF5E2AECF2820A861A5562`.
+- **Documentation & Links:**
+  - Added `## BidLens Live Demo` to `README.md` with the live Vercel URL, GitHub-hosted video link (`docs/demo/BidLens-Demonstration.mp4`), walkthrough summary, and a `TODO` placeholder for the Google Drive sharing URL.
+- **Files Changed:** `README.md`, `docs/WORKLOG.md`, `docs/demo/BidLens-Demonstration.mp4` (unrelated `Video Demonstration/` and `docs/Testing Documents/` preserved untouched).
+- **Commit & Push:** `docs: publish BidLens demonstration video` pushed to `origin/main`.

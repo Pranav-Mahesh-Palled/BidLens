@@ -29,8 +29,13 @@ class RateLimitError(BidLensError):
 
 
 class UpstreamAIError(BidLensError):
-    def __init__(self, message: str = "AI extraction service is currently unavailable.") -> None:
-        super().__init__(message, status_code=502, code="upstream_ai_error")
+    def __init__(
+        self,
+        message: str = "AI extraction service is currently unavailable.",
+        status_code: int = 502,
+        code: str = "upstream_ai_error",
+    ) -> None:
+        super().__init__(message, status_code=status_code, code=code)
 
 
 class AnalysisTimeoutError(BidLensError):

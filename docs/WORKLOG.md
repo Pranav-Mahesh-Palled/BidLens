@@ -188,3 +188,15 @@
 - **Retry Findings:** `genai.Client()` defaults to `retry_options=None` (`stop_after_attempt(1)` — no retries), and SDK `HttpRetryOptions` does not honor `Retry-After`. Recommended bounded 3-attempt exponential backoff with jitter + `Retry-After` for `503` without silent model switching.
 - **Recommendation:** Keep production `GEMINI_MODEL=gemini-3.5-flash-lite`; do not switch to `gemini-4-hydrogen`.
 - **Files Changed:** `docs/research/gemini-availability-investigation.md`, `docs/WORKLOG.md` (no source/model config modified).
+
+## 2026-12-07 — Bounded Retry Handling for Transient Gemini Failures
+
+- **Retry Policy (`backend/app/services/gemini_client.py`):**
+  - Implemented bounded retries (`max_attempts = 3`) with exponential backoff + random jitter (`base_delay_seconds = 1.0`, `max_retry_wait_seconds = 15.0`) and `Retry-After` header support (both numeric seconds and HTTP-date).
+  - Retries **only** HTTP `503` (`UNAVAILABLE`) and transient HTTP `429` errors; never retries `400`, `401`/`403`, `404`, permanent quota exhaustion, or Pydantic `ValidationError`; propagates `asyncio.CancelledError` and enforces `request_timeout_seconds` across all attempts; never silently switches models (`GEMINI_MODEL=gemini-3.5-flash-lite` preserved).
+- **Error Classifications (`backend/app/core/errors.py`, `frontend/src/services/api.ts`):**
+  - Preserved `503` status on `UpstreamAIError(status_code=503, code="upstream_ai_unavailable")` with user-facing message `"Gemini is temporarily unavailable (503). Your documents have not been analysed. Please try again later."` and distinguished `429` permanent quota vs. transient rate limit.
+- **Tests & Results:**
+  - Added 11+ deterministic retry/backoff/Retry-After/cancellation/timeout tests in `backend/tests/test_gemini_client.py` using injected `sleep_fn` and `jitter_fn`.
+  - Backend: `50 passed in 1.50s` (`pytest -v`); Frontend: `4 passed in 2.93s` (`vitest run`); `vite build` succeeded (`663ms`).
+- **Commit & Push:** `fix(ai): add bounded retries for transient Gemini failures` pushed to `origin/main` (unrelated `docs/Testing Documents/` preserved untouched).

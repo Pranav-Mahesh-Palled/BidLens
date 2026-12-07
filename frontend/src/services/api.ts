@@ -28,7 +28,10 @@ export async function analyzeTender(params: {
   });
 
   if (!res.ok) {
-    let message = `Analysis failed (HTTP ${res.status}).`;
+    let message =
+      res.status === 503
+        ? "Gemini is temporarily unavailable. Your documents have not been analysed. Please try again later."
+        : `Analysis failed (HTTP ${res.status}). Your documents have not been analysed.`;
     try {
       const payload = (await res.json()) as { detail?: string };
       if (payload.detail) {
